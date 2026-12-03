@@ -1,0 +1,34 @@
+/**
+ * gencow/index.ts — Entry point
+ *
+ * Gencow runtime loads this file and registers procedures and createCrud via defineApi.
+ *
+ * @example createCrud
+ * ```ts
+ * import { createCrud } from "./runtime";
+ * import { tasks } from "./schema";
+ *
+ * export const tasksCrud = createCrud(tasks);
+ * export const { list, get, create, update, remove } = tasksCrud;
+ * ```
+ *
+ * @example custom procedure
+ * ```ts
+ * import { procedure } from "./runtime";
+ * import { v } from "@gencow/core";
+ *
+ * export const search = procedure.query
+ *   .name("tasks.search")
+ *   .input(v.object({ keyword: v.string() }))
+ *   .handler(async ({ context: ctx, input }) => { ... });
+ * ```
+ */
+import "./runtime";
+
+import { defineApi } from "@gencow/core";
+import { answerInquiry, catalog } from "./inquiries";
+import { listFiles, uploadFile } from "./storageAdmin";
+
+export default defineApi({
+  procedures: { answerInquiry, catalog, listFiles, uploadFile },
+});

@@ -1,0 +1,37 @@
+{
+  "name": "kimft-information-inquiry",
+  "version": "0.1.0",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "dependencies": {
+    "gencow": "0.2.1",
+    "@gencow/core": "0.2.0",
+    "@gencow/client": "0.2.9",
+    "@gencow/react": "0.2.9",
+    "@electric-sql/pglite": "^0.4.5",
+    "better-auth": "^1.7.11",
+    "drizzle-orm": "^1.0.0-rc.4 || ^1.0.0",
+    "drizzle-kit": "^1.0.0-rc.4 || ^1.0.0",
+    "hono": "^4.12.18",
+    "postgres": "^3.4.9",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "latest",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.3",
+    "vite": "latest"
+  },
+  "scripts": {
+    "codegen": "npx gencow@latest codegen",
+    "dev": "vite --host 0.0.0.0",
+    "dev:api": "npx gencow@latest dev",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "db:push": "npx gencow@latest db:push",
+    "db:generate": "npx gencow@latest db:generate"
+  }
+}
