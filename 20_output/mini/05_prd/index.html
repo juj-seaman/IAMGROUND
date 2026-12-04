@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>아이엠그라운드 정보화 문의</title>
+<style>
+:root {
+  color-scheme: light;
+  --ocean-950: #07364a;
+  --ocean-800: #0b5268;
+  --ocean-700: #087f91;
+  --ocean-100: #e7f2f4;
+  --ink: #18333e;
+  --muted: #617780;
+  --line: #d9e4e7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f2f6f7; color: var(--ink); font: 16px/1.65 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+a { color: var(--ocean-800); }
+button, textarea { font: inherit; }
+.site-header { background: white; border-bottom: 1px solid var(--line); }
+.utility { display: flex; justify-content: flex-end; gap: 20px; width: min(1180px, calc(100% - 40px)); margin: auto; padding: 10px 0; color: var(--muted); font-size: 13px; }
+.brandbar { display: flex; align-items: center; gap: 14px; width: min(1180px, calc(100% - 40px)); margin: auto; padding: 18px 0 22px; }
+.brandmark { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50% 50% 48% 12%; background: var(--ocean-800); color: white; font-weight: 800; font-size: 13px; letter-spacing: -.04em; }
+.brandcopy strong { display: block; color: var(--ocean-950); font-size: 20px; letter-spacing: -.04em; }
+.brandcopy span { color: var(--muted); font-size: 12px; }
+.nav { border-top: 1px solid #edf1f2; }
+.navinner { width: min(1180px, calc(100% - 40px)); margin: auto; display: flex; gap: 30px; padding: 12px 0; color: #3f5963; font-size: 14px; }
+.navinner span:first-child { color: var(--ocean-800); font-weight: 700; }
+.hero { color: white; background: linear-gradient(112deg, #07364a 0%, #0c6478 64%, #128da0 100%); }
+.hero-inner { width: min(1180px, calc(100% - 40px)); margin: auto; padding: 50px 0 46px; }
+.eyebrow { margin: 0 0 8px; color: #bce5e8; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+h1 { margin: 0; font-size: clamp(29px, 4vw, 42px); line-height: 1.25; letter-spacing: -.055em; }
+.hero-copy { max-width: 660px; margin: 14px 0 0; color: #e4f2f3; font-size: 16px; }
+.mascot-note { margin-top: 20px; padding: 10px 15px; border: 1px solid #ffffff47; border-radius: 999px; background: #ffffff13; color: #f2fbfb; font-size: 14px; width: fit-content; }
+main, footer { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+main { display: grid; grid-template-columns: minmax(300px, .92fr) minmax(0, 1.08fr); gap: 22px; align-items: start; padding: 30px 0 54px; }
+.panel { min-width: 0; padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 5px 18px #153f4a0b; }
+h2 { margin: 0 0 18px; color: var(--ocean-950); font-size: 21px; letter-spacing: -.035em; }
+h2:after { display: block; width: 34px; height: 3px; margin-top: 10px; background: var(--ocean-700); content: ""; }
+h3 { margin: 23px 0 8px; font-size: 15px; color: #34535d; }
+label[for=query] { font-size: 14px; font-weight: 700; }
+textarea { display: block; width: 100%; margin: 8px 0 6px; padding: 14px; border: 1px solid #c9d8dc; border-radius: 7px; background: #fbfdfd; color: var(--ink); resize: vertical; }
+textarea:focus { outline: 3px solid #0b879233; border-color: var(--ocean-700); }
+p { margin: 0 0 10px; }
+#hint { margin-bottom: 14px; color: var(--muted); font-size: 12px; }
+button { cursor: pointer; padding: 9px 13px; border: 1px solid #c8dadd; border-radius: 7px; background: white; color: var(--ocean-800); }
+button:hover { background: var(--ocean-100); }
+button:focus-visible { outline: 3px solid #0b879255; outline-offset: 2px; }
+button[type=submit] { display: block; width: 100%; min-height: 48px; border-color: var(--ocean-800); background: var(--ocean-800); color: white; font-weight: 700; }
+button[type=submit]:hover { background: var(--ocean-950); }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.examples button { background: #f4f8f9; font-size: 13px; text-align: left; }
+#status { padding: 14px; border-radius: 7px; background: #f1f7f8; color: #365660; }
+#answer-details, #routing { margin-top: 18px; padding-top: 2px; }
+#answer-details p, #routing p { overflow-wrap: anywhere; }
+#answer { font-size: 17px; font-weight: 600; }
+#source { color: var(--ocean-800); font-size: 13px; font-weight: 700; }
+#public-source { margin-top: 10px; font-size: 14px; font-weight: 700; }
+#excerpt { padding: 12px 14px; border-left: 3px solid #7bb6bf; background: #f5f9fa; color: #4a646c; font-size: 14px; }
+#handoff { margin-top: 18px; }
+#handoff-result { margin-top: 12px; overflow-wrap: anywhere; }
+footer { padding: 16px 0 26px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) {
+ .utility { width: calc(100% - 32px); }
+ .brandbar, .navinner, .hero-inner { width: calc(100% - 32px); }
+ .navinner { gap: 17px; flex-wrap: wrap; font-size: 13px; }
+ .hero-inner { padding: 36px 0; }
+ main, footer { width: calc(100% - 32px); }
+ main { grid-template-columns: 1fr; gap: 14px; padding-top: 18px; }
+ .panel { padding: 21px; }
+}
+</style>
+<script src="faq-data.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+<div class="utility"><span>한국해양수산연수원 임직원 지원</span><span>내부 업무 안내</span></div>
+<div class="brandbar"><div class="brandmark" aria-hidden="true">KOM</div><div class="brandcopy"><strong>아이엠그라운드 정보화 지원</strong><span>한국해양수산연수원 안내·업무 도우미</span></div></div>
+<div class="nav"><nav class="navinner" aria-label="주요 메뉴"><span>정보화 문의</span><span>로그인·계정</span><span>업무 시스템</span><span>정보보안</span><span>개인정보보호</span></nav></div>
+</header>
+<section class="hero" id="prd-008"><span id="prd-007" hidden></span><span id="prd-006" hidden></span><span id="prd-005" hidden></span><span id="prd-002" hidden></span><span id="prd-004" hidden></span>
+<div class="hero-inner"><p class="eyebrow">INFORMATION SERVICE</p><h1>정보화 문의</h1><p class="hero-copy">연수원 기본 안내와 업무 시스템 사용 방법을 확인하고, 필요한 담당 부서 안내를 받아보세요.</p><p class="mascot-note">해연이와 함께 찾는 빠른 업무 도움말 🐳</p></div>
+</section>
+<main>
+<form id="question" class="panel">
+<h2>질문 입력</h2>
+<label for="query">문의 내용</label>
+<textarea id="query" rows="3" required maxlength="300" aria-describedby="hint"></textarea>
+<p id="hint"><small>비밀번호나 개인정보를 입력하지 마세요.</small></p>
+<button type="submit">문의하기</button>
+<h3>예시 문의</h3>
+<div class="examples" id="examples"></div>
+</form>
+<section class="panel" aria-labelledby="result-heading">
+<h2 id="result-heading">문의 결과</h2>
+<p id="status" role="status">문의 내용을 입력하거나 예시를 선택하세요.</p>
+<div id="answer-details" hidden>
+<h3>답변</h3><p id="answer"></p>
+<h3>근거</h3><p id="source"></p><p id="excerpt"></p><p id="public-source" hidden><a id="public-source-link" target="_blank" rel="noopener noreferrer">공식 홈페이지에서 확인</a></p>
+</div>
+<div id="routing" hidden>
+<h3>담당 부서·처리 경로</h3><p id="route"></p>
+</div>
+<div id="handoff" hidden>
+<button id="handoff-button" type="button">이관 요청 만들기</button>
+<p id="handoff-result" role="status" hidden></p>
+</div>
+</section>
+</main>
+<footer><a href="../../../docs/PRD.md#change-history">PRD 변경 이력 · PRD-008</a> · <a href="../../../docs/FAQ.md">FAQ 및 담당 부서 표</a></footer>
+</body>
+</html>
+
+
+
+
+
