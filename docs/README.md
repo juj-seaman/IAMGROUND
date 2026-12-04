@@ -36,3 +36,42 @@
 - [Gencow 보안 안내](../gencow/SECURITY.md)
 
 Gencow 파일은 플랫폼별 개발·보안 안내이므로 제품 문서와 분리해 둡니다.
+
+## English
+
+# Information Support App by the Intelligent Information Team
+
+This app provides IT inquiry guidance from the Intelligent Information Team at the Korea Institute of Maritime and Fisheries Technology. It helps staff find answers to frequently asked questions, identify the responsible department, and route inquiries when the available materials do not provide an answer.
+
+### Service Overview
+
+The MVP answers questions only from approved FAQ materials and shows the supporting source and responsible department. If the materials do not contain an answer, the app withholds a response and routes the inquiry for follow-up.
+
+The initial demo uses synthetic FAQ and department data. Inquiry handoff is demonstrated in the interface and is not connected to a live intake channel. Expanded security scenarios, Android packaging, and public-facing service are future scope.
+
+### Service URL
+
+- [Information Support App — Development Deployment](https://sage-fire-3127.gencow.app/)
+- Gencow app ID: `sage-fire-3127` (`gencow.json`)
+
+This is a development deployment URL, not a production service address.
+
+### Product Documents
+
+- [PRD](./PRD.md) — Requirements, scope, and change history
+- [FAQ and Department Routing](./FAQ.md) — Question categories, answer sources, and responsible departments
+- [MVP QA Checklist](./MVP-QA.md) — Success criteria and review results
+
+### Review Spreadsheets
+
+- [Intelligent Information Team Responsibilities and Contacts](./지능정보화팀-담당업무-연락처.xlsx)
+- [Inquiry and Answer Review](../outputs/faq-review/문의-답변-검토.xlsx)
+
+These spreadsheets serve different purposes: the team contact reference and answer review. Before sharing them in a public repository, check for personal information and mask it.
+
+### Technical Documents
+
+- [Gencow Development Guide](../gencow/README.md)
+- [Gencow Security Guide](../gencow/SECURITY.md)
+
+Gencow-specific development and security guidance is kept separate from product documentation.
