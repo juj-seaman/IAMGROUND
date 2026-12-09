@@ -32,7 +32,8 @@ export default function InquiryChat() {
     let text: string;
     let evidence: ChatEvidence;
     if (result.kind === 'answer') {
-      text = `${result.answer}${result.department ? `\n담당: ${result.department}${result.route ? ` · ${result.route}` : ''}` : ''}`;
+      const contact = [result.department, result.assignee, result.route].filter(Boolean).join(' · ');
+      text = contact ? `${result.answer}\n담당: ${contact}` : result.answer;
       evidence = { label: '근거 자료', title: result.id ?? '등록 자료', source: result.source ?? '출처 설명이 등록되지 않았습니다.', url: result.url };
     } else if (result.kind === 'route') {
       text = `${result.answer}\n담당: ${result.department}${result.route ? ` · ${result.route}` : ''}`;

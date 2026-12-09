@@ -1,7 +1,7 @@
 import { v } from '@gencow/core';
-import { and, arrayContains, asc, desc, eq, or, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, desc, eq, isNull, or, sql } from 'drizzle-orm';
 import { normalizeQuestion } from './faqFields';
-import { faqs } from './schema';
+import { contacts, faqs } from './schema';
 import { procedure } from './runtime';
 
 const departments = {
@@ -77,6 +77,7 @@ export const answerInquiry = procedure.query
     public: v.optional(v.boolean()),
     department: v.optional(v.string()),
     route: v.optional(v.string()),
+    assignee: v.optional(v.string()),
     handoffConnected: v.optional(v.boolean()),
   }))
   .handler(async ({ context, input }) => {
@@ -84,27 +85,33 @@ export const answerInquiry = procedure.query
     if (question && input.question.length <= 300) {
       const [entry] = await context.db.select({
         id: faqs.id, answer: faqs.answer, source: faqs.reference,
-        department: faqs.department, route: faqs.phone,
-      }).from(faqs).where(and(eq(faqs.status, 'published'),
+        department: faqs.department, route: faqs.phone, contactId: faqs.contactId,
+        contactDepartment: contacts.department, contactPhone: contacts.phone,
+        contactAssignee: contacts.assignee, showAssignee: contacts.showAssignee,
+      }).from(faqs).leftJoin(contacts, and(eq(faqs.contactId, contacts.id), isNull(contacts.archivedAt),
+        eq(contacts.state, '사용'), eq(contacts.visibility, '공개'))).where(and(eq(faqs.status, 'published'),
         or(eq(faqs.questionKey, question), arrayContains(faqs.aliases, [question]))))
         .orderBy(desc(sql`(${eq(faqs.questionKey, question)})`), asc(faqs.id)).limit(1);
       if (entry) {
         return {
           kind: 'answer', id: entry.id, answer: entry.answer,
           source: entry.source || undefined, url: undefined, public: false,
-          department: entry.department || undefined, route: entry.route || undefined, handoffConnected: undefined,
+          department: entry.contactDepartment || entry.department || undefined,
+          route: (entry.contactId ? entry.contactPhone : entry.route) || undefined,
+          assignee: entry.showAssignee === '예' ? entry.contactAssignee || undefined : undefined,
+          handoffConnected: undefined,
         };
       }
     }
     const publicEntry = publicInfo.find((item) => [item.question, ...item.variants].some((phrase) => normalizeQuestion(phrase) === question));
     if (publicEntry) {
-      return { kind: 'answer' as const, id: publicEntry.id, answer: publicEntry.answer, source: publicEntry.source, url: publicEntry.url, public: true, department: undefined, route: undefined, handoffConnected: undefined };
+      return { kind: 'answer' as const, id: publicEntry.id, answer: publicEntry.answer, source: publicEntry.source, url: publicEntry.url, public: true, department: undefined, route: undefined, assignee: undefined, handoffConnected: undefined };
     }
 
     const directRoute = routingOnly.find((item) => item.phrases.some((phrase) => normalizeQuestion(phrase) === question));
     if (directRoute) {
-      return { kind: 'route' as const, id: directRoute.code, answer: directRoute.answer, source: undefined, url: undefined, public: undefined, department: directRoute.name, route: directRoute.route, handoffConnected: undefined };
+      return { kind: 'route' as const, id: directRoute.code, answer: directRoute.answer, source: undefined, url: undefined, public: undefined, department: directRoute.name, route: directRoute.route, assignee: undefined, handoffConnected: undefined };
     }
 
-    return { kind: 'hold' as const, id: undefined, answer: '등록된 근거에서 답을 확인하지 못했습니다. 정확한 확인을 위해 담당 부서의 사람 검토가 필요합니다.', source: undefined, url: undefined, public: undefined, department: departments.TRIAGE.name, route: departments.TRIAGE.route, handoffConnected: false };
+    return { kind: 'hold' as const, id: undefined, answer: '등록된 근거에서 답을 확인하지 못했습니다. 정확한 확인을 위해 담당 부서의 사람 검토가 필요합니다.', source: undefined, url: undefined, public: undefined, department: departments.TRIAGE.name, route: departments.TRIAGE.route, assignee: undefined, handoffConnected: false };
   });

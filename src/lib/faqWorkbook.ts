@@ -4,12 +4,14 @@ const maxSize = 2 * 1024 * 1024;
 const maxRows = 200;
 const maxColumns = 40;
 
-export function mapFaqColumns(header: { text: string }[]) {
+export function mapWorkbookColumns(header: { text: string }[], fields: readonly { label: string }[]) {
   const removeSpaces = (value: string) => value.replace(/\s+/g, '');
-  return faqFields.map(field => header.findIndex(cell => removeSpaces(cell.text) === removeSpaces(field.label)));
+  return fields.map(field => header.findIndex(cell => removeSpaces(cell.text) === removeSpaces(field.label)));
 }
 
-export async function readFaqWorkbook(file: File) {
+export const mapFaqColumns = (header: { text: string }[]) => mapWorkbookColumns(header, faqFields);
+
+export async function readWorkbook(file: File, fields: readonly { label: string }[]) {
   if (!file.name.toLowerCase().endsWith('.xlsx') || !file.size || file.size > maxSize) {
     throw new Error('2MB 이하의 XLSX 파일을 선택해 주세요.');
   }
@@ -26,7 +28,7 @@ export async function readFaqWorkbook(file: File) {
   }
   const sheet = workbook.worksheets[0];
   if (!sheet || sheet.rowCount < 1 || sheet.rowCount > maxRows + 15 || sheet.columnCount > maxColumns) {
-    throw new Error('첫 시트에 헤더를 포함해 최대 200건의 FAQ를 입력해 주세요.');
+    throw new Error('첫 시트에 헤더를 포함해 최대 200건을 입력해 주세요.');
   }
   const rows = Array.from({ length: sheet.rowCount }, (_, rowIndex) => {
     const row = sheet.getRow(rowIndex + 1);
@@ -36,7 +38,7 @@ export async function readFaqWorkbook(file: File) {
       return { text: invalid ? '' : cell.text.trim(), invalid };
     });
   });
-  const matches = rows.slice(0, 15).map(mapFaqColumns);
+  const matches = rows.slice(0, 15).map(row => mapWorkbookColumns(row, fields));
   const count = (columns: number[]) => columns.filter(index => index >= 0).length;
   const firstEligibleHeader = Math.max(0, rows.length - maxRows - 1);
   const header = matches.reduce((best, match, index) =>
@@ -44,15 +46,20 @@ export async function readFaqWorkbook(file: File) {
   return { rows, header, columns: matches[header] };
 }
 
-export async function encodeFaqWorkbook(items: FaqValues[], errors?: { row: number; reason: string }[]) {
+export const readFaqWorkbook = (file: File) => readWorkbook(file, faqFields);
+
+export async function encodeWorkbook<Key extends string>(
+  items: Record<Key, string>[], fields: readonly { key: Key; label: string }[], sheetName: string,
+  errors?: { row: number; reason: string }[],
+) {
   const { Workbook } = await import('exceljs');
   const workbook = new Workbook();
-  const sheet = workbook.addWorksheet('FAQ');
-  sheet.columns = faqFields.map(({ key, label }) => ({
+  const sheet = workbook.addWorksheet(sheetName);
+  sheet.columns = fields.map(({ key, label }) => ({
     key, header: label, width: key === 'question' || key === 'answer' ? 55 : 24,
   }));
   sheet.getRow(1).font = { bold: true };
-  for (const item of items) sheet.addRow(faqFields.map(({ key }) => item[key]));
+  for (const item of items) sheet.addRow(fields.map(({ key }) => item[key]));
   if (errors) {
     const notes = workbook.addWorksheet('오류 내역');
     notes.addRow(['원본 행', '오류 사유']);
@@ -61,8 +68,10 @@ export async function encodeFaqWorkbook(items: FaqValues[], errors?: { row: numb
   return workbook.xlsx.writeBuffer();
 }
 
-export async function downloadFaqWorkbook(items: FaqValues[], name: string, errors?: { row: number; reason: string }[]) {
-  const bytes = await encodeFaqWorkbook(items, errors);
+export const encodeFaqWorkbook = (items: FaqValues[], errors?: { row: number; reason: string }[]) =>
+  encodeWorkbook(items, faqFields, 'FAQ', errors);
+
+export function downloadWorkbook(bytes: Awaited<ReturnType<typeof encodeFaqWorkbook>>, name: string) {
   const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   }));
@@ -71,4 +80,8 @@ export async function downloadFaqWorkbook(items: FaqValues[], name: string, erro
   link.download = name;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function downloadFaqWorkbook(items: FaqValues[], name: string, errors?: { row: number; reason: string }[]) {
+  downloadWorkbook(await encodeFaqWorkbook(items, errors), name);
 }

@@ -6,6 +6,7 @@ import type { AdminFaqListOutputResult } from './gencow/operations.d.ts';
 import { apiClient } from './lib/apiClient';
 import { downloadFaqWorkbook, mapFaqColumns, readFaqWorkbook } from './lib/faqWorkbook';
 import { DocumentEditor } from './AdminDocuments';
+import { ContactPicker } from './AdminContacts';
 import './admin-faq.css';
 
 type FaqRow = AdminFaqListOutputResult['items'][number];
@@ -197,6 +198,7 @@ export default function AdminFaq() {
   const [editor, setEditor] = useState<FaqRow | 'new'>();
   const [values, setValues] = useState(blank);
   const [status, setStatus] = useState('draft');
+  const [contactOverride, setContact] = useState<string>();
   const [linksOverride, setLinks] = useState<DocumentLink[]>();
   const [createDocument, setCreateDocument] = useState(false);
   const [deleting, setDeleting] = useState<FaqRow>();
@@ -212,6 +214,7 @@ export default function AdminFaq() {
 
   function edit(row: FaqRow | 'new') {
     setEditor(row);
+    setContact(undefined);
     setLinks(undefined);
     setCreateDocument(false);
     const fields = { ...blank };
@@ -233,7 +236,7 @@ export default function AdminFaq() {
     }
     try {
       const result = await save({ changes: [{ values, id: editor === 'new' ? undefined : editor.id,
-        revision: editor === 'new' ? undefined : editor.revision, status,
+        revision: editor === 'new' ? undefined : editor.revision, status, contactId: contactOverride,
         links: linksOverride?.map(({ documentId, section, page }) => ({ documentId, section, page })) }] });
       if (!result.ok) {
         setError(result.message);
@@ -313,6 +316,8 @@ export default function AdminFaq() {
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
       </div>
+      <ContactPicker key={editor === 'new' ? 'new' : editor.id}
+        selected={contactOverride ?? (editor === 'new' ? undefined : editor.contactId)} onChange={setContact} />
       {linksReady ? <>
         <LinkedDocuments links={links} onChange={setLinks} />
         <button type="button" onClick={() => setCreateDocument(true)}>새 참고문서 등록 후 연결</button>

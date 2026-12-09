@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import { assertAdmin, isAdmin } from './storageAdmin';
 import { faqFields, normalizeQuestion, validateFaq, type FaqValues } from './faqFields';
 import { procedure } from './runtime';
-import { documents, faqDocuments, faqs } from './schema';
+import { contacts, documents, faqDocuments, faqs } from './schema';
 
 const fields = {
   category: v.string(), question: v.string(), answer: v.string(), department: v.string(),
@@ -12,10 +12,12 @@ const fields = {
 const valuesSchema = v.object(fields);
 const rowSchema = v.object({
   ...fields, id: v.string(), revision: v.number(), status: v.string(), updatedAt: v.string(),
+  contactId: v.optional(v.string()),
 });
 const writeSchema = v.object({
   values: valuesSchema, id: v.optional(v.string()), revision: v.optional(v.number()),
   status: v.optional(v.string()),
+  contactId: v.optional(v.string()),
   links: v.optional(v.array(v.object({ documentId: v.string(), section: v.string(), page: v.string() }))),
 });
 type Write = {
@@ -23,6 +25,7 @@ type Write = {
   id?: string;
   revision?: number;
   status?: string;
+  contactId?: string;
   links?: { documentId: string; section: string; page: string }[];
 };
 
@@ -41,6 +44,7 @@ function serialize(row: typeof faqs.$inferSelect) {
     id: row.id, revision: row.revision, status: row.status, updatedAt: row.updatedAt.toISOString(),
     category: row.category, question: row.question, answer: row.answer, department: row.department,
     reference: row.reference, phone: row.phone, remarks: row.remarks,
+    contactId: row.contactId ?? undefined,
   };
 }
 
@@ -129,8 +133,14 @@ export const faqSave = procedure.mutation
         }
         const saved: string[] = [];
         for (const change of changes) {
-          const { id, revision, status, values, questionKey, links } = change;
-          const fields = { ...values, questionKey, updatedBy: admin.id, updatedAt: new Date() };
+          const { id, revision, status, values, questionKey, links, contactId } = change;
+          if (contactId) {
+            const [contact] = await tx.select({ id: contacts.id }).from(contacts)
+              .where(and(eq(contacts.id, contactId), isNull(contacts.archivedAt)));
+            if (!contact) throw new FaqWriteError('유효한 담당업무를 선택해 주세요.');
+          }
+          const fields = { ...values, questionKey, updatedBy: admin.id, updatedAt: new Date(),
+            ...(contactId === undefined ? {} : { contactId: contactId || null }) };
           let savedId: string;
           if (id === undefined) {
             const [created] = await tx.insert(faqs).values({

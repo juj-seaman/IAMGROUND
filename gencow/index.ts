@@ -31,9 +31,10 @@ import { listFiles, uploadFile } from "./storageAdmin";
 import { faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave } from "./faqAdmin";
 import { documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
     documentOriginal, documentRetry, documentSave, documentUpload } from "./documentsAdmin";
+import { contactArchive, contactList, contactSave } from "./contactsAdmin";
 
 export default defineApi({
     procedures: { answerInquiry, catalog, listFiles, uploadFile, faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave,
         documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
-        documentOriginal, documentRetry, documentSave, documentUpload },
+        documentOriginal, documentRetry, documentSave, documentUpload, contactArchive, contactList, contactSave },
 });

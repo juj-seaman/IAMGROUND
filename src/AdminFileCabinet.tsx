@@ -4,6 +4,7 @@ import { api } from './gencow/api';
 import { signIn, signOut } from './lib/auth';
 import AdminFaq from './AdminFaq';
 import AdminDocuments from './AdminDocuments';
+import AdminContacts from './AdminContacts';
 import './admin-file-cabinet.css';
 
 const acceptedFiles = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.png,.jpg,.jpeg';
@@ -16,7 +17,7 @@ function formatSize(bytes: number) {
 
 export default function AdminFileCabinet() {
   const { user, isAuthenticated } = useAuth();
-  const [tab, setTab] = useState<'faq' | 'documents' | 'files'>('faq');
+  const [tab, setTab] = useState<'faq' | 'documents' | 'contacts' | 'files'>('faq');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -84,9 +85,10 @@ export default function AdminFileCabinet() {
           <nav className="admin-workspace-nav" aria-label="관리자 메뉴">
             <button type="button" aria-current={tab === 'faq' ? 'page' : undefined} onClick={() => setTab('faq')}>FAQ 관리</button>
             <button type="button" aria-current={tab === 'documents' ? 'page' : undefined} onClick={() => setTab('documents')}>참고문서 관리</button>
+            <button type="button" aria-current={tab === 'contacts' ? 'page' : undefined} onClick={() => setTab('contacts')}>담당업무 및 연락처</button>
             <button type="button" aria-current={tab === 'files' ? 'page' : undefined} onClick={() => setTab('files')}>문서 파일함</button>
           </nav>
-          {tab === 'faq' ? <AdminFaq /> : tab === 'documents' ? <AdminDocuments /> : <div>
+          {tab === 'faq' ? <AdminFaq /> : tab === 'documents' ? <AdminDocuments /> : tab === 'contacts' ? <AdminContacts /> : <div>
           <form className="admin-upload-card" onSubmit={handleUpload}>
             <div><h2>문서 추가</h2><p>PDF, 한글, Office, 텍스트, CSV 및 이미지 파일 · 파일당 최대 50MB</p></div>
             <label className="admin-file-picker">파일 선택<input type="file" accept={acceptedFiles} onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} /></label>

@@ -21,6 +21,30 @@ export const relations = defineRelations({ user, session, account, verification,
   ...authRelationsConfig(r),
 }));
 
+export const contacts = pgTable("contacts", {
+    id: text("id").primaryKey(),
+    department: text("department").notNull(),
+    task: text("task").notNull(),
+    taskKey: text("task_key").notNull(),
+    category: text("category").notNull(),
+    assignee: text("assignee").notNull(),
+    phone: text("phone").notNull(),
+    system: text("system").notNull(),
+    visibility: text("visibility").notNull().default("내부"),
+    showAssignee: text("show_assignee").notNull().default("아니요"),
+    state: text("state").notNull().default("사용"),
+    remarks: text("remarks").notNull(),
+    revision: integer("revision").notNull().default(1),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedBy: text("updated_by").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+}, table => [
+    uniqueIndex("contacts_active_task_key").on(table.taskKey).where(sql`${table.archivedAt} IS NULL`),
+    check("contacts_visibility_check", sql`${table.visibility} in ('내부', '공개')`),
+    check("contacts_assignee_check", sql`${table.showAssignee} in ('예', '아니요')`),
+    check("contacts_state_check", sql`${table.state} in ('사용', '미사용')`),
+]);
+
 export const faqs = pgTable("faqs", {
     id: text("id").primaryKey(),
     category: text("category").notNull(),
@@ -30,6 +54,7 @@ export const faqs = pgTable("faqs", {
     department: text("department").notNull().default(""),
     reference: text("reference").notNull().default(""),
     phone: text("phone").notNull().default(""),
+    contactId: text("contact_id").references(() => contacts.id),
     remarks: text("remarks").notNull().default(""),
     aliases: text("aliases").array().notNull().default(sql`ARRAY[]::text[]`),
     status: text("status").$type<"draft" | "published" | "inactive" | "review">().notNull().default("draft"),

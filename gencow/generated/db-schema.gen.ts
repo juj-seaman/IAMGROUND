@@ -13,6 +13,7 @@ import * as m1 from "../schema";
 
 const schema = {
   account: m0.account,
+  contacts: m1.contacts,
   documentVersions: m1.documentVersions,
   documents: m1.documents,
   faqDocuments: m1.faqDocuments,
