@@ -28,7 +28,8 @@ import "./runtime";
 import { defineApi } from "@gencow/core";
 import { answerInquiry, catalog } from "./inquiries";
 import { listFiles, uploadFile } from "./storageAdmin";
+import { faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave } from "./faqAdmin";
 
 export default defineApi({
-  procedures: { answerInquiry, catalog, listFiles, uploadFile },
+    procedures: { answerInquiry, catalog, listFiles, uploadFile, faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave },
 });

@@ -77,7 +77,9 @@ export default function InquiryChat() {
     { id: 'ORG', label: '연수원 안내', tagCodes: ['ORG'] },
     { id: 'ETC', label: '기타·이관', tagCodes: ['ETC'] },
   ];
-  const activeQuickGroup = quickGroups.find((group) => group.id === selectedQuickGroup) ?? quickGroups[0];
+  const customGroups = new Map((catalog?.items ?? []).filter(item => item.tagCode.startsWith('faq:')).map(item => [item.tagCode, item.tagLabel]));
+  const groups = [...quickGroups, ...Array.from(customGroups, ([id, label]) => ({ id, label, tagCodes: [id] }))];
+  const activeQuickGroup = groups.find((group) => group.id === selectedQuickGroup) ?? quickGroups[0];
   const quickQuestions = (catalog?.items ?? fallbackQuestions).filter((item) => activeQuickGroup.tagCodes.includes(item.tagCode));
   const hasHold = result?.kind === 'hold' && submitted && !isLoading;
 
@@ -106,7 +108,7 @@ export default function InquiryChat() {
       </div>
       <div className="u215-qs">
         <div className="u215-quick-tabs" role="group" aria-label="빠른 문의 주제">
-          {quickGroups.map((group) => <button className={`u215-quick-tab${group.id === activeQuickGroup.id ? ' is-selected' : ''}`} type="button" key={group.id} aria-pressed={group.id === activeQuickGroup.id} onClick={() => setSelectedQuickGroup(group.id)}>{group.label}</button>)}
+          {groups.map((group) => <button className={`u215-quick-tab${group.id === activeQuickGroup.id ? ' is-selected' : ''}`} type="button" key={group.id} aria-pressed={group.id === activeQuickGroup.id} onClick={() => setSelectedQuickGroup(group.id)}>{group.label}</button>)}
         </div>
         <div className="u215-quick-list" role="group" aria-label={`${activeQuickGroup.label} 빠른 문의`}>
           {quickQuestions.map((item) => <button className="u215-qk" type="button" key={item.id} disabled={isLoading} onClick={() => ask(item.question)}>{item.question}</button>)}

@@ -1,13 +1,18 @@
-import { v } from '@gencow/core';
+import { GencowAuthorizationError, v } from '@gencow/core';
 import { procedure } from './runtime';
 
 const adminEmails = new Set(['jujuj09@seaman.or.kr', 'hyeon@seaman.or.kr']);
 const maxFileSize = 50 * 1024 * 1024;
 
-function assertAdmin(email: string) {
-  if (!adminEmails.has(email.trim().toLowerCase())) {
-    throw new Error('관리자 권한이 등록된 계정만 파일함을 사용할 수 있습니다.');
-  }
+export function isAdmin(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const configured = process.env.FAQ_ADMIN_EMAILS;
+  if (configured === undefined) return adminEmails.has(normalized);
+  return configured.split(',').some(value => value.trim().toLowerCase() === normalized && normalized !== '');
+}
+
+export function assertAdmin(email: string) {
+  if (!isAdmin(email)) throw new GencowAuthorizationError();
 }
 
 export const listFiles = procedure.query

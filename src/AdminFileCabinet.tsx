@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { useAuth, useMutation, useQuery } from '@gencow/react';
 import { api } from './gencow/api';
 import { signIn, signOut } from './lib/auth';
+import AdminFaq from './AdminFaq';
 import './admin-file-cabinet.css';
 
-const adminEmails = ['jujuj09@seaman.or.kr', 'hyeon@seaman.or.kr'];
 const acceptedFiles = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.txt,.csv,.png,.jpg,.jpeg';
 
 function formatSize(bytes: number) {
@@ -15,24 +15,21 @@ function formatSize(bytes: number) {
 
 export default function AdminFileCabinet() {
   const { user, isAuthenticated } = useAuth();
+  const [tab, setTab] = useState<'faq' | 'files'>('faq');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [notice, setNotice] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const normalizedEmail = user?.email?.trim().toLowerCase() ?? '';
-  const isAdmin = isAuthenticated && adminEmails.includes(normalizedEmail);
-  const filesQuery = useQuery(api.adminFiles.list, isAdmin ? {} : 'skip');
+  const access = useQuery(api.adminFaq.access, isAuthenticated ? {} : 'skip');
+  const isAdmin = isAuthenticated && access.data?.allowed === true;
+  const filesQuery = useQuery(api.adminFiles.list, isAdmin && tab === 'files' ? {} : 'skip');
   const { mutate: uploadFile, isPending: isUploading } = useMutation(api.adminFiles.upload);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage('');
     setNotice('');
-    if (!adminEmails.includes(email.trim().toLowerCase())) {
-      setErrorMessage('관리자 권한이 등록된 이메일 주소를 입력해 주세요.');
-      return;
-    }
     try {
       await signIn(email.trim(), password);
       setPassword('');
@@ -61,14 +58,14 @@ export default function AdminFileCabinet() {
   return (
     <main className="admin-page">
       <header className="admin-header">
-        <a className="admin-brand" href="/" aria-label="아이엠그라운드 문의 홈으로 이동"><span aria-hidden="true">K</span><strong>아이엠그라운드 <small>관리자 파일함</small></strong></a>
-        {isAdmin && <div className="admin-account"><span>{user?.email}</span><button type="button" onClick={() => signOut()}>로그아웃</button></div>}
+        <a className="admin-brand" href="/" aria-label="아이엠그라운드 문의 홈으로 이동"><span aria-hidden="true">K</span><strong>아이엠그라운드 <small>관리자</small></strong></a>
+        {isAuthenticated && <div className="admin-account"><span>{user?.email}</span><button type="button" onClick={() => signOut()}>로그아웃</button></div>}
       </header>
 
       <section className="admin-content" aria-labelledby="admin-title">
         <p className="admin-eyebrow">INTERNAL KNOWLEDGE</p>
-        <h1 id="admin-title">문서 파일함</h1>
-        <p className="admin-intro">정보화 문의에 사용할 참고 문서를 비공개로 보관합니다.</p>
+        <h1 id="admin-title">지식 관리</h1>
+        <p className="admin-intro">정보화 문의 FAQ와 참고 문서를 관리합니다.</p>
 
         {!isAuthenticated && <form className="admin-login-card" onSubmit={handleLogin}>
           <h2>관리자 로그인</h2>
@@ -79,9 +76,15 @@ export default function AdminFileCabinet() {
           <small>관리자 계정 생성 및 비밀번호 재설정은 이 화면에 연결되어 있지 않습니다.</small>
         </form>}
 
-        {isAuthenticated && !isAdmin && <div className="admin-notice" role="alert">이 계정에는 관리자 파일함 접근 권한이 없습니다.</div>}
+        {isAuthenticated && access.isLoading && <p role="status">관리자 권한을 확인하고 있습니다.</p>}
+        {isAuthenticated && (access.error || access.data?.allowed === false) && <div className="admin-notice" role="alert">관리자 권한을 확인할 수 없습니다. 허용된 계정으로 다시 로그인해 주세요.</div>}
 
-        {isAdmin && <>
+        {isAdmin && <div className="admin-workspace">
+          <nav className="admin-workspace-nav" aria-label="관리자 메뉴">
+            <button type="button" aria-current={tab === 'faq' ? 'page' : undefined} onClick={() => setTab('faq')}>FAQ 관리</button>
+            <button type="button" aria-current={tab === 'files' ? 'page' : undefined} onClick={() => setTab('files')}>문서 파일함</button>
+          </nav>
+          {tab === 'faq' ? <AdminFaq /> : <div>
           <form className="admin-upload-card" onSubmit={handleUpload}>
             <div><h2>문서 추가</h2><p>PDF, 한글, Office, 텍스트, CSV 및 이미지 파일 · 파일당 최대 50MB</p></div>
             <label className="admin-file-picker">파일 선택<input type="file" accept={acceptedFiles} onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)} /></label>
@@ -101,7 +104,8 @@ export default function AdminFileCabinet() {
             </article>)}
           </section>
           <p className="admin-limit-note">업로드한 문서는 현재 파일함 보관용입니다. 문의 답변 검색이나 FAQ 근거로 자동 연결되지는 않습니다.</p>
-        </>}
+          </div>}
+        </div>}
 
         {notice && <p className="admin-success" role="status">{notice}</p>}
         {errorMessage && <p className="admin-notice" role="alert">{errorMessage}</p>}

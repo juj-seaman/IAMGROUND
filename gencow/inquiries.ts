@@ -1,4 +1,7 @@
 import { v } from '@gencow/core';
+import { and, arrayContains, asc, desc, eq, or, sql } from 'drizzle-orm';
+import { normalizeQuestion } from './faqFields';
+import { faqs } from './schema';
 import { procedure } from './runtime';
 
 const departments = {
@@ -7,39 +10,6 @@ const departments = {
   GROUP: { name: '업무시스템 운영팀', route: '시연용 지원 포털 → 전자결재 문의' },
   TRIAGE: { name: '지능정보화팀', route: '공식 접수 채널 확인 대기' },
 } as const;
-
-const entries = [
-  {
-    id: 'FAQ-01',
-    tagCode: 'NET',
-    tagLabel: '접속 환경',
-    question: 'VDI에 어떻게 접속하나요?',
-    variants: ['VDI 접속 방법', '가상 데스크톱 접속 방법'],
-    department: 'IT',
-    source: 'VDI 이용 안내 §1 접속',
-    answer: '기관에서 승인한 VDI 접속 프로그램을 열고 업무 계정으로 로그인해 주세요.',
-  },
-  {
-    id: 'FAQ-02',
-    tagCode: 'ACC',
-    tagLabel: '계정·인증',
-    question: '업무 계정이 잠겼어요.',
-    variants: ['계정 잠금 해제 방법', '계정이 잠겼어요'],
-    department: 'IAM',
-    source: '업무 계정 안내 §2 잠금',
-    answer: '계정이 잠기면 계정 문의 메뉴에서 본인 확인과 잠금 해제를 요청해 주세요.',
-  },
-  {
-    id: 'FAQ-03',
-    tagCode: 'SYS',
-    tagLabel: '업무시스템',
-    question: '완료된 전자결재 문서는 어디서 보나요?',
-    variants: ['전자결재 완료 문서 조회', '완료된 결재 문서 조회'],
-    department: 'GROUP',
-    source: '전자결재 안내 §3 문서 조회',
-    answer: '전자결재의 완료 문서함에서 문서 제목이나 결재일로 검색해 주세요.',
-  },
-] as const;
 
 const publicInfo = [
   { id: 'WEB-01', tagCode: 'ORG', tagLabel: '연수원 기본 안내 · 제안', question: '연수원은 어떤 일을 하나요?', variants: ['한국해양수산연수원은 어떤 기관인가요?', '연수원 주요 업무가 궁금해요'], answer: '해양수산 분야 종사자를 위한 교육·훈련과 국가자격시험 등을 운영합니다.', source: '연수원 홈페이지 · 사업소개', url: 'https://www.seaman.or.kr/main.do' },
@@ -67,14 +37,14 @@ const tagLabels = {
 } as const;
 
 const exampleItems = [
-  ...entries.map((item) => ({ ...item, tagCode: item.tagCode, tagLabel: tagLabels[item.tagCode], kind: 'answer' })),
   ...publicInfo.map((item) => ({ ...item, tagLabel: tagLabels[item.tagCode], kind: 'answer' })),
   ...routingOnly.map((item) => ({ id: item.code, tagCode: 'ACC', tagLabel: tagLabels.ACC, question: item.phrases[0], answer: `${item.answer} 담당: ${item.name} ${item.route}`, kind: 'route' })),
   { id: 'ETC-01', tagCode: 'ETC', tagLabel: tagLabels.ETC, question: '등록 FAQ에 없는 질문을 하면 어떻게 되나요?', answer: '등록된 근거에서 답을 확인할 수 없으면 답변을 보류하고 지능정보화팀의 사람 검토로 이관합니다. 실제 접수·전송은 아직 연결되지 않았습니다.', kind: 'hold' },
 ] as const;
 
-function normalize(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?。！？]+$/, '').trim();
+function categoryCode(category: string) {
+  const known = Object.entries(tagLabels).find(([, label]) => label === category);
+  return known?.[0] ?? `faq:${category}`;
 }
 
 export const catalog = procedure.query
@@ -83,7 +53,16 @@ export const catalog = procedure.query
   .output(v.object({
     items: v.array(v.object({ id: v.string(), tagCode: v.string(), tagLabel: v.string(), question: v.string(), answer: v.string(), kind: v.string() })),
   }))
-  .handler(async () => ({ items: exampleItems.map((item) => ({ ...item })) }));
+  .handler(async ({ context }) => {
+    const rows = await context.db.select({
+      id: faqs.id, category: faqs.category, question: faqs.question, answer: faqs.answer,
+    }).from(faqs).where(eq(faqs.status, 'published')).orderBy(asc(faqs.createdAt), asc(faqs.id)).limit(1000);
+    const managed = rows.map(row => ({
+      id: row.id, tagCode: categoryCode(row.category), tagLabel: row.category,
+      question: row.question, answer: row.answer, kind: 'answer',
+    }));
+    return { items: [...managed, ...exampleItems] };
+  });
 
 export const answerInquiry = procedure.query
   .name('inquiries.answer')
@@ -100,20 +79,29 @@ export const answerInquiry = procedure.query
     route: v.optional(v.string()),
     handoffConnected: v.optional(v.boolean()),
   }))
-  .handler(async ({ input }) => {
-    const question = normalize(input.question);
-    const publicEntry = publicInfo.find((item) => [item.question, ...item.variants].some((phrase) => normalize(phrase) === question));
+  .handler(async ({ context, input }) => {
+    const question = normalizeQuestion(input.question.slice(0, 301));
+    if (question && input.question.length <= 300) {
+      const [entry] = await context.db.select({
+        id: faqs.id, answer: faqs.answer, source: faqs.reference,
+        department: faqs.department, route: faqs.phone,
+      }).from(faqs).where(and(eq(faqs.status, 'published'),
+        or(eq(faqs.questionKey, question), arrayContains(faqs.aliases, [question]))))
+        .orderBy(desc(sql`(${eq(faqs.questionKey, question)})`), asc(faqs.id)).limit(1);
+      if (entry) {
+        return {
+          kind: 'answer', id: entry.id, answer: entry.answer,
+          source: entry.source || undefined, url: undefined, public: false,
+          department: entry.department || undefined, route: entry.route || undefined, handoffConnected: undefined,
+        };
+      }
+    }
+    const publicEntry = publicInfo.find((item) => [item.question, ...item.variants].some((phrase) => normalizeQuestion(phrase) === question));
     if (publicEntry) {
       return { kind: 'answer' as const, id: publicEntry.id, answer: publicEntry.answer, source: publicEntry.source, url: publicEntry.url, public: true, department: undefined, route: undefined, handoffConnected: undefined };
     }
 
-    const entry = entries.find((item) => [item.question, ...item.variants].some((phrase) => normalize(phrase) === question));
-    if (entry) {
-      const department = departments[entry.department];
-      return { kind: 'answer' as const, id: entry.id, answer: entry.answer, source: `${entry.source} (합성 자료)`, url: undefined, department: department.name, route: `${department.route} (합성 예시)`, public: false, handoffConnected: undefined };
-    }
-
-    const directRoute = routingOnly.find((item) => item.phrases.some((phrase) => normalize(phrase) === question));
+    const directRoute = routingOnly.find((item) => item.phrases.some((phrase) => normalizeQuestion(phrase) === question));
     if (directRoute) {
       return { kind: 'route' as const, id: directRoute.code, answer: directRoute.answer, source: undefined, url: undefined, public: undefined, department: directRoute.name, route: directRoute.route, handoffConnected: undefined };
     }

@@ -9,9 +9,11 @@
  */
 
 import * as m0 from "../schema-auth";
+import * as m1 from "../schema";
 
 const schema = {
   account: m0.account,
+  faqs: m1.faqs,
   rateLimit: m0.rateLimit,
   session: m0.session,
   user: m0.user,
