@@ -84,7 +84,7 @@ export default function InquiryChat() {
   return (
     <section className="u215 u215-wg" aria-labelledby="chat-title">
       <header className="u215-wh">
-        <div className="u215-brand" aria-hidden="true">K</div>
+        <img className="u215-mascot" src="/images/haeyeoni-clay-glass.png" alt="해연이" width={64} height={64} />
         <div className="u215-heading"><h1 id="chat-title">정보화 문의 상담</h1><small>비밀번호와 개인정보는 입력하지 마세요.</small></div>
       </header>
       <div ref={messagesRef} className="u215-ms" aria-live="polite" aria-relevant="additions text">

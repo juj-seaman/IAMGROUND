@@ -1,8 +1,5 @@
 const { entries, publicInfo, departments, routingOnly } = window.faqData;
-const trigger = document.querySelector('.hero-cta');
-const panel = document.querySelector('#u215-panel');
-const overlay = panel.parentElement;
-const page = document.querySelectorAll('.site-header, main, .site-footer');
+const panel = document.querySelector('.u215-wg');
 const messages = panel.querySelector('.u215-ms');
 const tabs = panel.querySelector('.u215-quick-tabs');
 const quickList = panel.querySelector('.u215-quick-list');
@@ -22,19 +19,6 @@ function element(tag, className, text) {
   node.className = className;
   if (text) node.textContent = text;
   return node;
-}
-
-function setChatOpen(open) {
-  if (!open) page.forEach(node => { node.inert = false; });
-  overlay.classList.toggle('is-open', open);
-  panel.inert = !open;
-  trigger.setAttribute('aria-expanded', String(open));
-  if (open) {
-    page.forEach(node => { node.inert = true; });
-    input.focus({ preventScroll: true });
-  } else {
-    trigger.focus({ preventScroll: true });
-  }
 }
 
 function normalize(value) {
@@ -129,23 +113,6 @@ for (const [index, [label]] of groups.entries()) {
 }
 selectGroup(0);
 
-trigger.setAttribute('aria-expanded', 'false');
-trigger.addEventListener('click', () => setChatOpen(true));
-panel.querySelector('.u215-close').addEventListener('click', () => setChatOpen(false));
-panel.addEventListener('keydown', event => {
-  if (event.key === 'Escape') setChatOpen(false);
-  if (event.key !== 'Tab') return;
-  const controls = panel.querySelectorAll('button:not(:disabled), input, a[href]');
-  const first = controls[0];
-  const last = controls[controls.length - 1];
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault();
-    first.focus();
-  }
-});
 input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
 form.addEventListener('submit', event => {
   event.preventDefault();
