@@ -1,15 +1,13 @@
 // Lucian UX/UI Prompt #215 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#215
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import { useQuery } from '@gencow/react';
 import { api } from './gencow/api';
 import './inquiry-chat.css';
 
-type InquiryChatProps = { open: boolean; onOpenChange: (value: boolean) => void; onCloseFocus: () => void };
 type ChatEvidence = { label: string; title: string; source: string; url?: string };
 type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; evidence?: ChatEvidence };
 
-export default function InquiryChat({ open, onOpenChange, onCloseFocus }: InquiryChatProps) {
+export default function InquiryChat() {
   const [question, setQuestion] = useState('');
   const [submitted, setSubmitted] = useState<string>();
   const [handoffCreated, setHandoffCreated] = useState(false);
@@ -17,27 +15,13 @@ export default function InquiryChat({ open, onOpenChange, onCloseFocus }: Inquir
   const [requestId, setRequestId] = useState(0);
   const [selectedQuickGroup, setSelectedQuickGroup] = useState('ACCESS');
   const messagesRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const reducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const { data: catalog } = useQuery(api.inquiries.catalog);
   const { data: result, isLoading } = useQuery(api.inquiries.answer, submitted ? { question: submitted } : 'skip');
 
-  function closeChat() {
-    onOpenChange(false);
-    window.setTimeout(onCloseFocus, 0);
-  }
-
   useEffect(() => {
-    if (!open) return;
-    const target = reducedMotion ? 0 : 350;
-    const timer = window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }), target);
-    return () => window.clearTimeout(timer);
-  }, [open, reducedMotion]);
-
-  useEffect(() => {
-    if (!open || !messagesRef.current) return;
+    if (!messagesRef.current) return;
     messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-  }, [open, messages, isLoading]);
+  }, [messages, isLoading]);
 
   useEffect(() => {
     if (!submitted || isLoading) return;
@@ -70,25 +54,6 @@ export default function InquiryChat({ open, onOpenChange, onCloseFocus }: Inquir
     setSubmitted(trimmed);
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape' && open) {
-      closeChat();
-      return;
-    }
-    if (event.key === 'Tab' && open) {
-      const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('.u215-wg button:not(:disabled),.u215-wg input:not(:disabled),.u215-wg a[href]')).filter((node) => node.tabIndex >= 0);
-      const first = controls[0];
-      const last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last?.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first?.focus();
-      }
-    }
-  }
-
   const fallbackQuestions = [
     { id: 'FAQ-01', tagCode: 'NET', question: 'VDI에 어떻게 접속하나요?' },
     { id: 'FAQ-02', tagCode: 'ACC', question: '업무 계정이 잠겼어요.' },
@@ -117,44 +82,41 @@ export default function InquiryChat({ open, onOpenChange, onCloseFocus }: Inquir
   const hasHold = result?.kind === 'hold' && submitted && !isLoading;
 
   return (
-    <div className={`ux u215${open ? ' is-open' : ''}`} onKeyDown={handleKeyDown}>
-      <section id="u215-panel" className="u215-wg" role="dialog" aria-modal={open} aria-label="아이엠그라운드 정보화 상담" aria-hidden={!open}>
-        <header className="u215-wh">
-          <div className="u215-brand" aria-hidden="true">K</div>
-          <div className="u215-heading"><b>정보화 문의 상담</b><small>등록된 자료를 확인해 안내해요</small></div>
-          <button className="u215-close" type="button" tabIndex={open ? 0 : -1} onClick={closeChat} aria-label="상담 닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg></button>
-        </header>
-        <div ref={messagesRef} className="u215-ms" aria-live="polite" aria-relevant="additions text">
-          <div className="u215-b bt">안녕하세요. 정보화 문의를 도와드릴게요. 빠른 질문을 선택하거나 문의를 입력해 주세요.</div>
-          {messages.map((message) => <div className={`u215-message ${message.role === 'user' ? 'u215-message-me' : 'u215-message-bot'}`} key={message.id}>
-            <div className={`u215-b ${message.role === 'user' ? 'me' : 'bt'}`}>{message.text}</div>
-            {message.evidence && <aside className="u215-reference" aria-label={message.evidence.label}>
-              <span className="u215-reference-label">{message.evidence.label}</span>
-              <strong title={message.evidence.title}>{message.evidence.title}</strong>
-              <small title={message.evidence.source}>{message.evidence.source}</small>
-              {message.evidence.url && <a className="u215-link" href={message.evidence.url} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} aria-label="근거 원문을 새 창에서 확인">원문 <span aria-hidden="true">↗</span></a>}
-            </aside>}
-          </div>)}
-          {isLoading && <div className="u215-ty" role="status" aria-label="답변을 확인하고 있습니다"><i /><i /><i /></div>}
-          {hasHold && <div className="u215-handoff">
-            <button type="button" tabIndex={open ? 0 : -1} disabled={handoffCreated} onClick={() => setHandoffCreated(true)}>이관 요청 만들기</button>
-            {handoffCreated && <small>시연용 이관 요청을 화면에 만들었습니다. 실제 전송·저장은 연결되지 않았습니다.</small>}
-          </div>}
+    <section className="u215 u215-wg" aria-labelledby="chat-title">
+      <header className="u215-wh">
+        <div className="u215-brand" aria-hidden="true">K</div>
+        <div className="u215-heading"><h1 id="chat-title">정보화 문의 상담</h1><small>비밀번호와 개인정보는 입력하지 마세요.</small></div>
+      </header>
+      <div ref={messagesRef} className="u215-ms" aria-live="polite" aria-relevant="additions text">
+        <div className="u215-b bt">안녕하세요. 정보화 문의를 도와드릴게요. 빠른 질문을 선택하거나 문의를 입력해 주세요.</div>
+        {messages.map((message) => <div className={`u215-message ${message.role === 'user' ? 'u215-message-me' : 'u215-message-bot'}`} key={message.id}>
+          <div className={`u215-b ${message.role === 'user' ? 'me' : 'bt'}`}>{message.text}</div>
+          {message.evidence && <aside className="u215-reference" aria-label={message.evidence.label}>
+            <span className="u215-reference-label">{message.evidence.label}</span>
+            <strong title={message.evidence.title}>{message.evidence.title}</strong>
+            <small title={message.evidence.source}>{message.evidence.source}</small>
+            {message.evidence.url && <a className="u215-link" href={message.evidence.url} target="_blank" rel="noreferrer" aria-label="근거 원문을 새 창에서 확인">원문 <span aria-hidden="true">↗</span></a>}
+          </aside>}
+        </div>)}
+        {isLoading && <div className="u215-ty" role="status" aria-label="답변을 확인하고 있습니다"><i /><i /><i /></div>}
+        {hasHold && <div className="u215-handoff">
+          <button type="button" disabled={handoffCreated} onClick={() => setHandoffCreated(true)}>이관 요청 만들기</button>
+          {handoffCreated && <small>시연용 이관 요청을 화면에 만들었습니다. 실제 전송·저장은 연결되지 않았습니다.</small>}
+        </div>}
+      </div>
+      <div className="u215-qs">
+        <div className="u215-quick-tabs" role="group" aria-label="빠른 문의 주제">
+          {quickGroups.map((group) => <button className={`u215-quick-tab${group.id === activeQuickGroup.id ? ' is-selected' : ''}`} type="button" key={group.id} aria-pressed={group.id === activeQuickGroup.id} onClick={() => setSelectedQuickGroup(group.id)}>{group.label}</button>)}
         </div>
-        <div className="u215-qs">
-          <div className="u215-quick-tabs" role="group" aria-label="빠른 문의 주제">
-            {quickGroups.map((group) => <button className={`u215-quick-tab${group.id === activeQuickGroup.id ? ' is-selected' : ''}`} type="button" key={group.id} tabIndex={open ? 0 : -1} aria-pressed={group.id === activeQuickGroup.id} onClick={() => setSelectedQuickGroup(group.id)}>{group.label}</button>)}
-          </div>
-          <div className="u215-quick-list" role="group" aria-label={`${activeQuickGroup.label} 빠른 문의`}>
-            {quickQuestions.map((item) => <button className="u215-qk" type="button" key={item.id} tabIndex={open ? 0 : -1} disabled={isLoading} onClick={() => ask(item.question)}>{item.question}</button>)}
-            {quickQuestions.length === 0 && <span className="u215-quick-empty">등록된 빠른 문의가 없습니다.</span>}
-          </div>
+        <div className="u215-quick-list" role="group" aria-label={`${activeQuickGroup.label} 빠른 문의`}>
+          {quickQuestions.map((item) => <button className="u215-qk" type="button" key={item.id} disabled={isLoading} onClick={() => ask(item.question)}>{item.question}</button>)}
+          {quickQuestions.length === 0 && <span className="u215-quick-empty">등록된 빠른 문의가 없습니다.</span>}
         </div>
-        <form className="u215-ip" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
-          <input ref={inputRef} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="문의 내용을 입력하세요" aria-label="문의 내용" maxLength={300} tabIndex={open ? 0 : -1} />
-          <button type="submit" disabled={!question.trim() || isLoading} aria-label="문의 보내기" tabIndex={open ? 0 : -1}>전송</button>
-        </form>
-      </section>
-    </div>
+      </div>
+      <form className="u215-ip" onSubmit={(event) => { event.preventDefault(); ask(question); }}>
+        <input value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="문의 내용을 입력하세요" aria-label="문의 내용" maxLength={300} />
+        <button type="submit" disabled={!question.trim() || isLoading} aria-label="문의 보내기">전송</button>
+      </form>
+    </section>
   );
 }

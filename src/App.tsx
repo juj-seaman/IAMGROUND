@@ -1,5 +1,3 @@
-import { useRef, useState } from 'react';
-import type { MouseEvent } from 'react';
 import InquiryChat from './InquiryChat';
 import AdminFileCabinet from './AdminFileCabinet';
 
@@ -16,18 +14,6 @@ const steps = [
 ];
 
 export default function App() {
-  const [chatOpen, setChatOpen] = useState(false);
-  const chatTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  function startChat(event: MouseEvent<HTMLButtonElement>) {
-    chatTriggerRef.current = event.currentTarget;
-    setChatOpen(true);
-  }
-
-  function restoreChatTriggerFocus() {
-    window.setTimeout(() => chatTriggerRef.current?.focus(), 0);
-  }
-
   if (window.location.pathname === '/admin') return <AdminFileCabinet />;
 
   return (
@@ -46,22 +32,9 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero-section" aria-labelledby="hero-title">
-          <div className="hero-copy">
-            <p className="eyebrow">한국해양수산연수원 임직원 지원</p>
-            <h1 id="hero-title">정보화 문의,<br /><span>한 곳에서 확인하세요.</span></h1>
-            <p className="hero-description">업무 시스템과 계정 관련 질문을 남기시면 등록된 자료를 바탕으로 안내해 드립니다. 근거를 찾지 못한 질문은 답변을 보류하고 담당 부서 확인이 필요하다고 알려드립니다.</p>
-            <button className="hero-cta" type="button" onClick={startChat}>
-              상담 시작하기 <span aria-hidden="true">↗</span>
-            </button>
-            <p className="hero-note">합성 자료 기반 MVP · 비밀번호와 개인정보는 입력하지 마세요.</p>
-          </div>
-          <div className="hero-art" aria-label="해연이와 함께하는 정보화 문의 안내">
-            <div className="art-ring" aria-hidden="true" />
-            <img src="/images/haeyeoni-clay-glass.png" alt="인사하는 해연이 마스코트" />
-            <div className="art-caption"><span className="art-dot" /> FAQ 근거를 확인해 안내합니다</div>
-          </div>
-        </section>
+        <div className="home-chat">
+          <InquiryChat />
+        </div>
 
         <section id="service" className="service-section" aria-labelledby="service-title">
           <div className="section-heading">
@@ -97,7 +70,6 @@ export default function App() {
         <div><strong>아이엠그라운드 정보화 문의</strong><span>한국해양수산연수원 임직원 안내 서비스</span></div>
         <div className="footer-links"><a href="/docs/PRD.md#change-history">서비스 변경 이력 · 관리자 파일함</a><a href="/docs/FAQ.md">FAQ 및 담당 부서 표</a><a href="/admin">관리자 파일함</a></div>
       </footer>
-      <InquiryChat open={chatOpen} onOpenChange={setChatOpen} onCloseFocus={restoreChatTriggerFocus} />
     </div>
   );
 }
