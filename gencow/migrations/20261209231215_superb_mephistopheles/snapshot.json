@@ -1,0 +1,304 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "62717c02-48ea-4af9-bfb0-78125a47b9b3",
+  "prevIds": [
+    "996265f2-0fcc-46f5-b60c-fbe886219e4c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "rag_index"
+      ],
+      "writes": [
+        "s|tbl|public.rag_index",
+        "n|tbl|public.rag_index",
+        "e|tbl|public.rag_index",
+        "n|rel|public.rag_index",
+        "n|type|public.rag_index",
+        "n|rel|public.rag_index_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "rag_index"
+      ],
+      "writes": [
+        "s|fk|public.rag_index.rag_index_faq_id_faqs_id_fkey",
+        "n|fk|public.rag_index.rag_index_faq_id_faqs_id_fkey",
+        "e|fk|public.rag_index.rag_index_faq_id_faqs_id_fkey",
+        "n|con|public.rag_index.rag_index_faq_id_faqs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.rag_index",
+        "n|sch|public",
+        "n|tbl|public.faqs",
+        "n|sch|public",
+        "n|col|public.rag_index.faq_id",
+        "n|col|public.faqs.id",
+        "e|uniqueness|public.faqs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "rag_index"
+      ],
+      "writes": [
+        "s|fk|public.rag_index.rag_index_version_id_document_versions_id_fkey",
+        "n|fk|public.rag_index.rag_index_version_id_document_versions_id_fkey",
+        "e|fk|public.rag_index.rag_index_version_id_document_versions_id_fkey",
+        "n|con|public.rag_index.rag_index_version_id_document_versions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.rag_index",
+        "n|sch|public",
+        "n|tbl|public.document_versions",
+        "n|sch|public",
+        "n|col|public.rag_index.version_id",
+        "n|col|public.document_versions.id",
+        "e|uniqueness|public.document_versions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "rag_index",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "source_key",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "faq_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "version_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "fingerprint",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "model",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "state",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "vectors",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "rag_index_faq_id_faqs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "faq_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "faqs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "rag_index_version_id_document_versions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "version_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "document_versions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "rag_index_pkey",
+        "columns": [
+          "source_key"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "rag_index_one_source",
+        "value": "(\"faq_id\" IS NULL) <> (\"version_id\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "rag_index",
+        "name": "rag_index_state_check",
+        "value": "\"state\" in ('ready', 'failed')",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { ownerRls } from "@gencow/core";
 import { defineRelations } from "drizzle-orm";
-import { boolean, check, date, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, date, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { account, authRelationsConfig, rateLimit, session, user, verification } from "./schema-auth";
 
@@ -111,3 +111,18 @@ export const faqDocuments = pgTable("faq_documents", {
     section: text("section").notNull(),
     page: text("page").notNull(),
 }, table => [primaryKey({ columns: [table.faqId, table.documentId] })]);
+
+export const ragIndex = pgTable("rag_index", {
+    sourceKey: text("source_key").primaryKey(),
+    faqId: text("faq_id").references(() => faqs.id, { onDelete: "cascade" }),
+    versionId: text("version_id").references(() => documentVersions.id, { onDelete: "cascade" }),
+    fingerprint: text("fingerprint").notNull(),
+    model: text("model").notNull(),
+    state: text("state").notNull(),
+    vectors: jsonb("vectors").$type<number[][]>().notNull(),
+    error: text("error").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+    check("rag_index_one_source", sql`(${table.faqId} IS NULL) <> (${table.versionId} IS NULL)`),
+    check("rag_index_state_check", sql`${table.state} in ('ready', 'failed')`),
+]);

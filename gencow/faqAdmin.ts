@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import { assertAdmin, isAdmin } from './storageAdmin';
 import { faqFields, normalizeQuestion, validateFaq, type FaqValues } from './faqFields';
 import { procedure } from './runtime';
-import { contacts, documents, faqDocuments, faqs } from './schema';
+import { contacts, documents, faqDocuments, faqs, ragIndex } from './schema';
 
 const fields = {
   category: v.string(), question: v.string(), answer: v.string(), department: v.string(),
@@ -157,6 +157,7 @@ export const faqSave = procedure.mutation
             }).where(and(eq(faqs.id, id), eq(faqs.revision, revision))).returning({ id: faqs.id });
             if (!updated) throw new FaqWriteError('FAQ가 이미 변경되거나 삭제되었습니다. 목록을 새로고침해 주세요.');
             savedId = updated.id;
+            await tx.delete(ragIndex).where(eq(ragIndex.faqId, savedId));
           }
           if (links !== undefined) {
             await tx.delete(faqDocuments).where(eq(faqDocuments.faqId, savedId));
@@ -172,6 +173,7 @@ export const faqSave = procedure.mutation
       context.realtime.invalidate('inquiries.catalog');
       context.realtime.invalidate('inquiries.answer');
       context.realtime.invalidate('documents.faqLinks');
+      context.realtime.invalidate('rag.status');
       return { ok: true, message: `${ids.length}건을 저장했습니다.`, ids };
     } catch (error) {
       if (error instanceof FaqWriteError) return { ok: false, message: error.message, ids: [] };
@@ -192,6 +194,7 @@ export const faqDelete = procedure.mutation
     const [deleted] = await context.db.delete(faqs)
       .where(and(eq(faqs.id, input.id), eq(faqs.revision, input.revision))).returning({ id: faqs.id });
     if (deleted) {
+      context.realtime.invalidate('rag.status');
       context.realtime.invalidate('adminFaq.list');
       context.realtime.invalidate('inquiries.catalog');
       context.realtime.invalidate('inquiries.answer');

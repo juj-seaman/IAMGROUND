@@ -3,7 +3,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, lte, ne, or, sql } from 'dr
 import { createHash } from 'node:crypto';
 import type { GencowSchema } from './generated/db-schema.gen';
 import { DocumentInputError, maxDocumentSize, parseDocument, readDocumentFile } from './documentParser';
-import { documentVersions, documents, faqDocuments, faqs } from './schema';
+import { documentVersions, documents, faqDocuments, faqs, ragIndex } from './schema';
 import { assertAdmin } from './storageAdmin';
 import { procedure } from './runtime';
 
@@ -47,7 +47,7 @@ function response(ok: boolean, message: string, id?: string) {
 }
 
 function invalidate(context: Context) {
-  for (const name of ['documents.list', 'documents.detail', 'documents.faqLinks', 'adminFaq.list', 'inquiries.catalog', 'inquiries.answer']) {
+  for (const name of ['documents.list', 'documents.detail', 'documents.faqLinks', 'adminFaq.list', 'inquiries.catalog', 'inquiries.answer', 'rag.status']) {
     context.realtime.invalidate(name);
   }
 }
@@ -58,9 +58,16 @@ function documentItem(row: typeof documents.$inferSelect) {
 
 type Tx = Parameters<Parameters<Context['db']['transaction']>[0]>[0];
 async function requestFaqReview(tx: Tx, id: string, actor: string) {
-  await tx.update(faqs).set({ status: 'review', revision: sql`${faqs.revision} + 1`, updatedAt: new Date(), updatedBy: actor })
+  const changed = await tx.update(faqs).set({ status: 'review', revision: sql`${faqs.revision} + 1`, updatedAt: new Date(), updatedBy: actor })
     .where(and(inArray(faqs.status, ['draft', 'published', 'review']),
-      inArray(faqs.id, tx.select({ id: faqDocuments.faqId }).from(faqDocuments).where(eq(faqDocuments.documentId, id)))));
+      inArray(faqs.id, tx.select({ id: faqDocuments.faqId }).from(faqDocuments).where(eq(faqDocuments.documentId, id)))))
+    .returning({ id: faqs.id });
+  if (changed.length) await tx.delete(ragIndex).where(inArray(ragIndex.faqId, changed.map(faq => faq.id)));
+}
+
+async function clearDocumentIndex(tx: Tx, id: string) {
+  await tx.delete(ragIndex).where(inArray(ragIndex.versionId,
+    tx.select({ id: documentVersions.id }).from(documentVersions).where(eq(documentVersions.documentId, id))));
 }
 
 function today() {
@@ -208,8 +215,13 @@ export const documentEdit = procedure.mutation.name('documents.edit')
   .handler(async ({ context, input }) => {
     authorized(context);
     try {
-      const [row] = await context.db.update(documents).set({ ...metadata(input.metadata), revision: input.revision + 1 })
-        .where(and(eq(documents.id, input.id), active, eq(documents.revision, input.revision))).returning({ id: documents.id });
+      const fields = metadata(input.metadata);
+      const row = await context.db.transaction(async tx => {
+        const [row] = await tx.update(documents).set({ ...fields, revision: input.revision + 1 })
+          .where(and(eq(documents.id, input.id), active, eq(documents.revision, input.revision))).returning({ id: documents.id });
+        if (row) await clearDocumentIndex(tx, row.id);
+        return row;
+      });
       if (!row) return response(false, '문서가 이미 변경되었습니다. 다시 불러와 주세요.');
       invalidate(context);
       return response(true, '문서 정보를 수정했습니다.', row.id);
@@ -227,6 +239,7 @@ export const documentArchive = procedure.mutation.name('documents.archive')
       const [row] = await tx.update(documents).set({ archivedAt: new Date(), revision: input.revision + 1 })
         .where(and(eq(documents.id, input.id), active, eq(documents.revision, input.revision))).returning({ id: documents.id });
       if (!row) return false;
+      await clearDocumentIndex(tx, row.id);
       await requestFaqReview(tx, row.id, actor);
       await tx.delete(faqDocuments).where(eq(faqDocuments.documentId, row.id));
       return true;
@@ -287,6 +300,7 @@ export const documentActivate = procedure.mutation.name('documents.activate')
         await tx.update(documentVersions).set({ current: false })
           .where(and(eq(documentVersions.documentId, doc.id), eq(documentVersions.current, true)));
         await tx.update(documentVersions).set({ current: true }).where(eq(documentVersions.id, version.id));
+        await clearDocumentIndex(tx, doc.id);
         await requestFaqReview(tx, doc.id, actor);
       });
       invalidate(context);

@@ -32,9 +32,11 @@ import { faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave } from ".
 import { documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
     documentOriginal, documentRetry, documentSave, documentUpload } from "./documentsAdmin";
 import { contactArchive, contactList, contactSave } from "./contactsAdmin";
+import { ragReindex, ragSearch, ragStatus } from "./ragAdmin";
 
 export default defineApi({
     procedures: { answerInquiry, catalog, listFiles, uploadFile, faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave,
         documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
-        documentOriginal, documentRetry, documentSave, documentUpload, contactArchive, contactList, contactSave },
+        documentOriginal, documentRetry, documentSave, documentUpload, contactArchive, contactList, contactSave,
+        ragReindex, ragSearch, ragStatus },
 });

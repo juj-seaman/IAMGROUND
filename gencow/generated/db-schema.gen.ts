@@ -18,6 +18,7 @@ const schema = {
   documents: m1.documents,
   faqDocuments: m1.faqDocuments,
   faqs: m1.faqs,
+  ragIndex: m1.ragIndex,
   rateLimit: m0.rateLimit,
   session: m0.session,
   user: m0.user,
