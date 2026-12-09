@@ -75,6 +75,13 @@
 }
 .faq-admin-scroll th { background: var(--surface-soft); }
 .faq-admin-card .faq-admin-scroll { max-height: 360px; margin: 12px 0; overflow: auto; }
+.documents-fieldset { min-width: 0; padding: 10px 0; margin: 0; border: 0; }
+.documents-body { display: grid; gap: 4px; margin-bottom: 12px; }
+.documents-meta, .documents-meta > div { display: grid; grid-template-columns: minmax(90px, 130px) 1fr; gap: 4px 12px; }
+.documents-meta > div { grid-column: 1 / -1; }
+.documents-meta dd { margin: 0; overflow-wrap: anywhere; }
+.document-version { padding: 12px 0; border-top: 1px solid var(--line); }
+.document-version pre { white-space: pre-wrap; max-height: 300px; overflow: auto; }
 
 @media (max-width: 720px) {
   .admin-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }

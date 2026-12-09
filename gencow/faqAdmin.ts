@@ -1,9 +1,9 @@
 import { v } from '@gencow/core';
-import { and, asc, desc, eq, ilike, inArray, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or } from 'drizzle-orm';
 import { assertAdmin, isAdmin } from './storageAdmin';
 import { faqFields, normalizeQuestion, validateFaq, type FaqValues } from './faqFields';
 import { procedure } from './runtime';
-import { faqs } from './schema';
+import { documents, faqDocuments, faqs } from './schema';
 
 const fields = {
   category: v.string(), question: v.string(), answer: v.string(), department: v.string(),
@@ -16,12 +16,14 @@ const rowSchema = v.object({
 const writeSchema = v.object({
   values: valuesSchema, id: v.optional(v.string()), revision: v.optional(v.number()),
   status: v.optional(v.string()),
+  links: v.optional(v.array(v.object({ documentId: v.string(), section: v.string(), page: v.string() }))),
 });
 type Write = {
   values: FaqValues;
   id?: string;
   revision?: number;
   status?: string;
+  links?: { documentId: string; section: string; page: string }[];
 };
 
 class FaqWriteError extends Error {}
@@ -104,23 +106,38 @@ export const faqSave = procedure.mutation
         status: typeof faqs.$inferInsert.status; questionKey: string;
       } => {
         const status = change.status;
-        if (status !== undefined && status !== 'draft' && status !== 'published' && status !== 'inactive') {
+        if (status !== undefined && status !== 'draft' && status !== 'published' && status !== 'inactive' && status !== 'review') {
           throw new FaqWriteError('올바른 FAQ 상태를 선택해 주세요.');
         }
         const values = cleanValues(change.values);
+        if (change.links) {
+          const ids = change.links.map(link => link.documentId);
+          if (ids.length > 50 || new Set(ids).size !== ids.length ||
+              change.links.some(link => link.documentId.length > 100 || link.section.length > 300 ||
+                link.page.length > 80 || /\0/.test(link.section + link.page))) {
+            throw new FaqWriteError('참고문서 연결 항목 또는 조항·페이지를 확인해 주세요.');
+          }
+        }
         return { ...change, status, values, questionKey: normalizeQuestion(values.question) };
       });
       const ids = await context.db.transaction(async (tx) => {
+        const documentIds = [...new Set(changes.flatMap(change => change.links?.map(link => link.documentId) ?? []))].sort();
+        if (documentIds.length) {
+          const available = await tx.select({ id: documents.id }).from(documents)
+            .where(and(isNull(documents.archivedAt), inArray(documents.id, documentIds))).orderBy(asc(documents.id)).for('update');
+          if (available.length !== documentIds.length) throw new FaqWriteError('삭제된 참고문서가 있습니다. 연결 목록을 확인해 주세요.');
+        }
         const saved: string[] = [];
         for (const change of changes) {
-          const { id, revision, status, values, questionKey } = change;
+          const { id, revision, status, values, questionKey, links } = change;
           const fields = { ...values, questionKey, updatedBy: admin.id, updatedAt: new Date() };
+          let savedId: string;
           if (id === undefined) {
             const [created] = await tx.insert(faqs).values({
               ...fields, id: crypto.randomUUID(), status: status ?? 'draft', createdBy: admin.id,
             }).onConflictDoNothing({ target: faqs.questionKey }).returning({ id: faqs.id });
             if (!created) throw new FaqWriteError(`이미 등록된 질문입니다. ${values.question}`);
-            saved.push(created.id);
+            savedId = created.id;
           } else {
             if (!Number.isSafeInteger(revision) || !revision || revision < 1) {
               throw new FaqWriteError('수정할 FAQ의 개정 번호를 확인해 주세요.');
@@ -129,14 +146,22 @@ export const faqSave = procedure.mutation
               ...fields, ...(status === undefined ? {} : { status }), revision: revision + 1,
             }).where(and(eq(faqs.id, id), eq(faqs.revision, revision))).returning({ id: faqs.id });
             if (!updated) throw new FaqWriteError('FAQ가 이미 변경되거나 삭제되었습니다. 목록을 새로고침해 주세요.');
-            saved.push(updated.id);
+            savedId = updated.id;
           }
+          if (links !== undefined) {
+            await tx.delete(faqDocuments).where(eq(faqDocuments.faqId, savedId));
+            if (links.length) await tx.insert(faqDocuments).values(links.map(link => ({
+              ...link, faqId: savedId, section: link.section.trim(), page: link.page.trim(),
+            })));
+          }
+          saved.push(savedId);
         }
         return saved;
       });
       context.realtime.invalidate('adminFaq.list');
       context.realtime.invalidate('inquiries.catalog');
       context.realtime.invalidate('inquiries.answer');
+      context.realtime.invalidate('documents.faqLinks');
       return { ok: true, message: `${ids.length}건을 저장했습니다.`, ids };
     } catch (error) {
       if (error instanceof FaqWriteError) return { ok: false, message: error.message, ids: [] };

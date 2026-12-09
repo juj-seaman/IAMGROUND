@@ -5,6 +5,7 @@ import { api } from './gencow/api';
 import type { AdminFaqListOutputResult } from './gencow/operations.d.ts';
 import { apiClient } from './lib/apiClient';
 import { downloadFaqWorkbook, mapFaqColumns, readFaqWorkbook } from './lib/faqWorkbook';
+import { DocumentEditor } from './AdminDocuments';
 import './admin-faq.css';
 
 type FaqRow = AdminFaqListOutputResult['items'][number];
@@ -13,7 +14,36 @@ type Match = { id: string; revision: number; question: string };
 type ImportRow = { number: number; values: FaqValues; errors: string[]; match?: Match };
 
 const blank: FaqValues = { category: '', question: '', answer: '', department: '', reference: '', phone: '', remarks: '' };
-const statuses: Record<string, string> = { draft: '임시 저장', published: '공개 승인', inactive: '비활성' };
+const statuses: Record<string, string> = { draft: '임시 저장', published: '공개 승인', inactive: '비활성', review: '검토 필요' };
+type DocumentLink = { documentId: string; title: string; section: string; page: string };
+
+function LinkedDocuments({ links, onChange }: { links: DocumentLink[]; onChange: (links: DocumentLink[]) => void }) {
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const options = useQuery(api.documents.list, { search, type: '', page });
+  return <fieldset className="documents-fieldset">
+    <legend>연결 참고문서</legend>
+    {links.map(link => <div className="faq-admin-fields" key={link.documentId}>
+      <strong>{link.title}</strong>
+      <label>관련 조항<input maxLength={300} value={link.section} onChange={event => onChange(links.map(row =>
+        row.documentId === link.documentId ? { ...row, section: event.target.value } : row))} /></label>
+      <label>관련 페이지<input maxLength={80} value={link.page} onChange={event => onChange(links.map(row =>
+        row.documentId === link.documentId ? { ...row, page: event.target.value } : row))} /></label>
+      <button type="button" onClick={() => onChange(links.filter(row => row.documentId !== link.documentId))}>연결 해제</button>
+    </div>)}
+    <label>기존 문서 검색 <input type="search" value={search}
+      onChange={event => { setSearch(event.target.value); setPage(0); }} /></label>
+    {options.error && <p role="alert">참고문서를 조회하지 못했습니다.</p>}
+    <ul>{options.data?.items.map(doc => <li key={doc.id}>
+      <button type="button" disabled={links.some(link => link.documentId === doc.id)}
+        onClick={() => onChange([...links, { documentId: doc.id, title: doc.title, section: '', page: '' }])}>{doc.title} 연결</button>
+    </li>)}</ul>
+    <div className="faq-admin-actions">
+      <button type="button" disabled={!page} onClick={() => setPage(page - 1)}>이전 문서</button>
+      <button type="button" disabled={!options.data?.hasMore} onClick={() => setPage(page + 1)}>다음 문서</button>
+    </div>
+  </fieldset>;
+}
 
 function FaqImport({ onSaved }: { onSaved: (message: string) => void }) {
   const [workbook, setWorkbook] = useState<Workbook>();
@@ -167,16 +197,23 @@ export default function AdminFaq() {
   const [editor, setEditor] = useState<FaqRow | 'new'>();
   const [values, setValues] = useState(blank);
   const [status, setStatus] = useState('draft');
+  const [linksOverride, setLinks] = useState<DocumentLink[]>();
+  const [createDocument, setCreateDocument] = useState(false);
   const [deleting, setDeleting] = useState<FaqRow>();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
   const list = useQuery(api.adminFaq.list, { search, page });
+  const existingLinks = useQuery(api.documents.faqLinks, editor && editor !== 'new' ? { id: editor.id } : 'skip');
+  const links = linksOverride ?? existingLinks.data?.items ?? [];
+  const linksReady = editor === 'new' || Boolean(existingLinks.data && !existingLinks.error);
   const { mutate: save, isPending: saving } = useMutation(api.adminFaq.save);
   const { mutate: remove, isPending: removing } = useMutation(api.adminFaq.delete);
 
   function edit(row: FaqRow | 'new') {
     setEditor(row);
+    setLinks(undefined);
+    setCreateDocument(false);
     const fields = { ...blank };
     if (row !== 'new') for (const { key } of faqFields) fields[key] = row[key];
     setValues(fields);
@@ -186,7 +223,7 @@ export default function AdminFaq() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editor) return;
+    if (!editor || !linksReady) return;
     setError('');
     setNotice('');
     const errors = validateFaq(values);
@@ -196,7 +233,8 @@ export default function AdminFaq() {
     }
     try {
       const result = await save({ changes: [{ values, id: editor === 'new' ? undefined : editor.id,
-        revision: editor === 'new' ? undefined : editor.revision, status }] });
+        revision: editor === 'new' ? undefined : editor.revision, status,
+        links: linksOverride?.map(({ documentId, section, page }) => ({ documentId, section, page })) }] });
       if (!result.ok) {
         setError(result.message);
         return;
@@ -255,6 +293,11 @@ export default function AdminFaq() {
     {notice && <p className="admin-success" role="status">{notice}</p>}
     {error && <p className="admin-notice" role="alert">{error}</p>}
     <FaqImport onSaved={message => { setNotice(message); setPage(0); void list.refetch(); }} />
+    {editor && createDocument && <DocumentEditor mode="new" onClose={() => setCreateDocument(false)}
+      onSaved={document => {
+        setLinks(current => [...(current ?? links), { documentId: document.id, title: document.title, section: '', page: '' }]);
+        setCreateDocument(false);
+      }} />}
     {editor && <form className="faq-admin-card" onSubmit={submit}>
       <h3>{editor === 'new' ? 'FAQ 등록' : 'FAQ 수정'}</h3>
       {editor !== 'new' && <p>문의 ID {editor.id}</p>}
@@ -270,8 +313,12 @@ export default function AdminFaq() {
           {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select></label>
       </div>
+      {linksReady ? <>
+        <LinkedDocuments links={links} onChange={setLinks} />
+        <button type="button" onClick={() => setCreateDocument(true)}>새 참고문서 등록 후 연결</button>
+      </> : <p role="status">{existingLinks.error ? '참고문서 연결을 불러오지 못했습니다.' : '참고문서 연결을 불러오는 중입니다.'}</p>}
       <div className="faq-admin-actions">
-        <button className="admin-primary" type="submit" disabled={saving}>저장</button>
+        <button className="admin-primary" type="submit" disabled={saving || !linksReady || createDocument}>저장</button>
         <button type="button" disabled={saving} onClick={() => setEditor(undefined)}>취소</button>
       </div>
     </form>}

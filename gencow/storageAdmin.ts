@@ -1,5 +1,7 @@
 import { GencowAuthorizationError, v } from '@gencow/core';
+import { inArray } from 'drizzle-orm';
 import { procedure } from './runtime';
+import { documentVersions } from './schema';
 
 const adminEmails = new Set(['jujuj09@seaman.or.kr', 'hyeon@seaman.or.kr']);
 const maxFileSize = 50 * 1024 * 1024;
@@ -30,7 +32,12 @@ export const listFiles = procedure.query
     const session = ctx.auth.requireAuth();
     assertAdmin(session.email);
     const page = await ctx.storage.listMeta({ limit: 100, order: 'desc' });
-    const items = await Promise.all(page.items.map(async (file) => {
+    const referenceFiles = page.items.length
+      ? await ctx.db.select({ id: documentVersions.storageId }).from(documentVersions)
+        .where(inArray(documentVersions.storageId, page.items.map(file => file.id)))
+      : [];
+    const managed = new Set(referenceFiles.map(file => file.id));
+    const items = await Promise.all(page.items.filter(file => !managed.has(file.id)).map(async (file) => {
       const grant = await ctx.storage.createReadGrant(file.id, { ttlSeconds: 300, disposition: 'attachment' });
       return { id: file.id, name: file.name, size: file.size, type: file.type, downloadUrl: grant.url };
     }));

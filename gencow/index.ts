@@ -29,7 +29,11 @@ import { defineApi } from "@gencow/core";
 import { answerInquiry, catalog } from "./inquiries";
 import { listFiles, uploadFile } from "./storageAdmin";
 import { faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave } from "./faqAdmin";
+import { documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
+    documentOriginal, documentRetry, documentSave, documentUpload } from "./documentsAdmin";
 
 export default defineApi({
-    procedures: { answerInquiry, catalog, listFiles, uploadFile, faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave },
+    procedures: { answerInquiry, catalog, listFiles, uploadFile, faqAccess, faqDelete, faqExport, faqList, faqPreview, faqSave,
+        documentActivate, documentArchive, documentDetail, documentEdit, documentFaqLinks, documentList,
+        documentOriginal, documentRetry, documentSave, documentUpload },
 });

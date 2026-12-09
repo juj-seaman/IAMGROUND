@@ -12,11 +12,14 @@
     "drizzle-kit": "^1.0.0-rc.4 || ^1.0.0",
     "drizzle-orm": "^1.0.0-rc.4 || ^1.0.0",
     "exceljs": "4.4.0",
+    "fflate": "0.8.2",
     "gencow": "0.2.1",
     "hono": "^4.12.18",
     "postgres": "^3.4.9",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "saxes": "6.0.0",
+    "unpdf": "3.0.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
