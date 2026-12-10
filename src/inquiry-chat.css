@@ -1,5 +1,5 @@
 .u215,.u215 *,.u215 *::before,.u215 *::after{box-sizing:border-box}
-.u215{--chat-surface:#fff;--chat-soft:#f5f7fb;--chat-ink:#172b4d;--chat-muted:#52637e;--chat-line:#dce3ed;--chat-navy:var(--navy,#0b1730);--chat-on-navy:#fff;color-scheme:light;color:var(--chat-ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em}
+.u215{--chat-surface:var(--surface,#fff);--chat-soft:var(--surface-soft,#f5f7fb);--chat-ink:var(--ink,#172b4d);--chat-muted:var(--muted,#52637e);--chat-line:var(--line,#dce3ed);--chat-navy:var(--navy,#0b1730);--chat-on-navy:var(--on-navy,#fff);color:var(--chat-ink);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em}
 .u215 :where(button,input){font:inherit}.u215 button{cursor:pointer}.u215 :focus-visible{outline:3px solid var(--chat-navy);outline-offset:3px}.u215 [hidden]{display:none!important}
 .u215-wg{display:flex;width:100%;height:clamp(560px,76dvh,680px);flex-direction:column;overflow:hidden;border:1px solid var(--chat-line);background:var(--chat-surface)}
 .u215-wh{position:relative;display:flex;flex:none;align-items:center;gap:15px;min-height:104px;padding:20px 28px;background:var(--chat-navy);color:var(--chat-on-navy)}

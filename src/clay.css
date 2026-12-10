@@ -1,13 +1,21 @@
 :root {
   --clay-bg: var(--page);
-  --clay-surface: #f6f8fc;
-  --clay-white: #ffffff;
+  --clay-surface: var(--surface-soft);
+  --clay-white: var(--surface);
   --clay-navy: var(--navy);
   --clay-ink: #172b4d;
   --clay-muted: #52637e;
   --clay-shadow: rgba(20, 42, 78, .15);
   --clay-shadow-soft: rgba(20, 42, 78, .08);
   --clay-highlight: rgba(255, 255, 255, .92);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --clay-shadow: rgba(0, 0, 0, .32);
+    --clay-shadow-soft: rgba(0, 0, 0, .2);
+    --clay-highlight: rgba(255, 255, 255, .08);
+  }
 }
 
 body, .landing-page { background: var(--clay-bg); }

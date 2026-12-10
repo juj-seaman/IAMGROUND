@@ -70,10 +70,11 @@ export default function AdminFileCabinet() {
         </div>
       </header>
 
-      <section className="admin-content" aria-labelledby="admin-title">
-        <p className="admin-eyebrow">INTERNAL KNOWLEDGE</p>
-        <h1 id="admin-title">지식 관리</h1>
-        <p className="admin-intro">정보화 문의 FAQ와 참고 문서를 관리합니다.</p>
+      <section className={isAdmin ? 'admin-content' : 'admin-content admin-entry'} aria-labelledby="admin-title">
+        <div className="admin-page-heading">
+          <h1 id="admin-title">지식 관리</h1>
+          <p className="admin-intro">정보화 문의 FAQ, 참고문서, 담당업무를 관리합니다.</p>
+        </div>
 
         {!isAuthenticated && <form className="admin-login-card" onSubmit={handleLogin}>
           <h2>관리자 로그인</h2>
@@ -95,6 +96,7 @@ export default function AdminFileCabinet() {
             <button type="button" aria-current={tab === 'rag' ? 'page' : undefined} onClick={() => setTab('rag')}>RAG 검색 테스트</button>
             <button type="button" aria-current={tab === 'files' ? 'page' : undefined} onClick={() => setTab('files')}>문서 파일함</button>
           </nav>
+          <div className="admin-workspace-main">
           {tab === 'faq' ? <AdminFaq /> : tab === 'documents' ? <AdminDocuments /> : tab === 'contacts' ? <AdminContacts /> : tab === 'rag' ? <AdminRag /> : <div>
           <form className="admin-upload-card" onSubmit={handleUpload}>
             <div><h2>문서 추가</h2><p>PDF, 한글, Office, 텍스트, CSV 및 이미지 파일 · 파일당 최대 50MB</p></div>
@@ -116,6 +118,7 @@ export default function AdminFileCabinet() {
           </section>
           <p className="admin-limit-note">업로드한 문서는 현재 파일함 보관용입니다. 문의 답변 검색이나 FAQ 근거로 자동 연결되지는 않습니다.</p>
           </div>}
+          </div>
         </div>}
 
         {notice && <p className="admin-success" role="status">{notice}</p>}

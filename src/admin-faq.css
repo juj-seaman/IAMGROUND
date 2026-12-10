@@ -1,6 +1,6 @@
 .admin-workspace {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
+  grid-template-columns: minmax(165px, 210px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -14,8 +14,19 @@
 }
 
 .admin-workspace-nav {
+  position: sticky;
+  top: 16px;
   display: grid;
-  gap: 8px;
+  gap: 5px;
+  padding: 10px;
+}
+
+.admin-workspace-main {
+  min-width: 0;
+  padding: clamp(16px, 2.4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
 }
 
 .admin-workspace-nav button, .faq-admin button:not(.admin-primary) {
@@ -32,6 +43,9 @@
   background: var(--navy);
   color: var(--on-navy);
 }
+
+.admin-workspace-nav button { border-color: transparent; text-align: left; font-weight: 700; }
+.admin-workspace-nav button:not([aria-current]):hover { background: var(--surface-soft); }
 
 .faq-admin { display: grid; gap: 16px; min-width: 0; }
 .faq-admin h2, .faq-admin h3 { margin: 0; }
@@ -65,7 +79,7 @@
 }
 .faq-admin textarea { min-height: 90px; resize: vertical; }
 .faq-admin button:disabled { opacity: .55; cursor: default; }
-.faq-admin-scroll { overflow-x: auto; }
+.faq-admin-scroll { min-width: 0; overflow-x: auto; }
 .faq-admin-scroll table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
 .faq-admin-scroll th, .faq-admin-scroll td {
   min-width: 75px;
@@ -75,6 +89,7 @@
   overflow-wrap: anywhere;
 }
 .faq-admin-scroll th { background: var(--surface-soft); color: var(--navy); }
+.faq-admin-scroll tbody tr:hover { background: var(--surface-soft); }
 .faq-admin-card .faq-admin-scroll { max-height: 360px; margin: 12px 0; overflow: auto; }
 .documents-fieldset { min-width: 0; padding: 10px 0; margin: 0; border: 0; }
 .documents-body { display: grid; gap: 4px; margin-bottom: 12px; }
@@ -86,5 +101,7 @@
 
 @media (max-width: 720px) {
   .admin-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .admin-workspace-nav { display: flex; flex-wrap: wrap; }
+  .admin-workspace-nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-workspace-nav button { text-align: center; }
+  .admin-workspace-main { padding: 14px; }
 }
