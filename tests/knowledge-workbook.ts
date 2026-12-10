@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ExcelJS from 'exceljs';
+import { contactKey } from '../gencow/contactFields';
+import { normalizeQuestion } from '../gencow/faqFields';
+import { compareWorkbook, contactColumns, contactSheet, faqColumns, faqSheet, readKnowledgeWorkbook } from '../src/lib/knowledgeWorkbook';
+
+const workbook = new ExcelJS.Workbook();
+const faq = workbook.addWorksheet(faqSheet);
+faq.addRow(['합성 시트']);
+faq.addRow(Object.values(faqColumns));
+faq.addRow(['분류', '가상 질문', '가상 안내', '가상 부서', '문서', '000-000-1111', '']);
+faq.addRow(['분류', '미완성 질문', '', '', '', '', '']);
+const directory = workbook.addWorksheet(contactSheet);
+directory.addRow(['합성 시트 제목']);
+directory.mergeCells('A1:D1');
+directory.addRow(Object.values(contactColumns));
+directory.addRow(['가상 부서', '가상 담당자 A', '공통 업무', '000-000-0001']);
+directory.addRow(['가상 부서', '가상 담당자 B', '공통 업무', '000-000-0002']);
+directory.addRow(['가상 부서', '가상 담당자 C', '별도 업무', '000-000-0003']);
+directory.addRow(['가상 부서', '가상 담당자 D', '다른 업무', { formula: '1+1', result: 2 }]);
+const file = new File([new Uint8Array(await workbook.xlsx.writeBuffer())], 'synthetic.xlsx');
+const sheets = await readKnowledgeWorkbook(file);
+assert.equal(sheets.faq[0].row, 3);
+assert.equal(sheets.faq[0].values.reference, '문서');
+assert.equal(sheets.contacts[0].values.visibility, '내부');
+const fq = compareWorkbook(sheets.faq, [], row => normalizeQuestion(row.question), ['answer']);
+assert.deepEqual(fq.map(row => row.state), ['신규', '충돌']);
+const old = { ...sheets.contacts[2].values, phone: '000-000-0009', revision: 3 };
+const contacts = compareWorkbook(sheets.contacts, [old], contactKey, ['phone']);
+assert.deepEqual(contacts.map(row => row.state), ['충돌', '충돌', '수정', '충돌']);
+assert.deepEqual(contacts[2].changed, ['phone']);
+assert.equal(contacts[2].match?.revision, 3);
+assert.equal(old.phone, '000-000-0009');
+assert.equal(compareWorkbook([sheets.contacts[2]], [sheets.contacts[2].values], contactKey, ['phone'])[0].state, '변경 없음');
+await assert.rejects(readKnowledgeWorkbook(new File(['bad'], 'invalid.csv')), /XLSX/);
+if (process.argv[2]) {
+  const original = await readFile(process.argv[2]);
+  const parsed = await readKnowledgeWorkbook(new File([new Uint8Array(original)], 'original.xlsx'));
+  console.log(`PASS 원본 읽기 전용 · FAQ ${parsed.faq.length}행 · 연락처 ${parsed.contacts.length}행`);
+}
+console.log('PASS 2시트, 병합 제목, 행 매핑, 신규·수정·유지·충돌, 수식 및 필수값 검증');

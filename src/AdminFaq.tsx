@@ -337,10 +337,10 @@ export default function AdminFaq() {
     {list.error ? <p role="alert">FAQ를 불러오지 못했습니다.</p> : list.isLoading ? <p>FAQ를 불러오는 중입니다.</p> : <>
       {!list.data?.items.length && <p>표시할 FAQ가 없습니다.</p>}
       {!!list.data?.items.length && <div className="faq-admin-scroll"><table>
-        <thead><tr><th scope="col">문의 유형</th><th scope="col">질문</th><th scope="col">답변</th><th scope="col">처리 부서</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead>
+        <thead><tr><th scope="col">문의 유형</th><th scope="col">예시 질문</th><th scope="col">답변</th><th scope="col">처리 부서</th><th scope="col">참고문서</th><th scope="col">업무용 전화·내선</th><th scope="col">비고</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead>
         <tbody>{list.data.items.map(item => <tr key={item.id}>
           <td>{item.category}</td><td>{item.question}</td><td>{item.answer.length > 100 ? `${item.answer.slice(0, 100)}…` : item.answer}</td>
-          <td>{item.department || '—'}</td><td>{statuses[item.status]}</td>
+          <td>{item.department || '—'}</td><td>{item.reference}</td><td>{item.phone}</td><td>{item.remarks}</td><td>{statuses[item.status]}</td>
           <td><div className="faq-admin-actions"><button type="button" onClick={() => edit(item)}>수정</button>
             <button type="button" onClick={() => setDeleting(item)}>삭제</button></div></td>
         </tr>)}</tbody>

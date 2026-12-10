@@ -185,9 +185,9 @@ export default function AdminContacts() {
     {list.error && <p role="alert">담당업무 목록을 불러오지 못했습니다.</p>}
     {list.isLoading && <p role="status">담당업무 목록을 불러오는 중입니다.</p>}
     {list.data && <div className="faq-admin-scroll"><table>
-      <thead><tr><th>부서</th><th>담당 업무</th><th>담당자</th><th>업무용 전화회선</th><th>공개 범위</th><th>상태</th><th>관리</th></tr></thead>
-      <tbody>{list.data.items.map(item => <tr key={item.id}><td>{item.department}</td><td>{item.task}</td>
-        <td>{item.assignee}</td><td>{item.phone}</td><td>{item.visibility}</td><td>{item.state}</td><td>
+      <thead><tr><th>부서</th><th>성명(공개 표기)</th><th>홈페이지 주요업무</th><th>연락처</th><th>공개 범위</th><th>상태</th><th>관리</th></tr></thead>
+      <tbody>{list.data.items.map(item => <tr key={item.id}><td>{item.department}</td><td>{item.assignee}</td>
+        <td>{item.task}</td><td>{item.phone}</td><td>{item.visibility}</td><td>{item.state}</td><td>
           <button type="button" onClick={() => edit(item)}>수정</button>
           <button type="button" onClick={() => setRemoving(item)}>삭제</button>
         </td></tr>)}</tbody>
