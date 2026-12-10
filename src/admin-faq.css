@@ -8,8 +8,9 @@
 .admin-workspace-nav, .faq-admin-card {
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--surface);
+  box-shadow: 0 6px 22px var(--shadow);
 }
 
 .admin-workspace-nav {
@@ -21,7 +22,7 @@
   min-height: 36px;
   padding: 5px 10px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
@@ -73,7 +74,7 @@
   vertical-align: top;
   overflow-wrap: anywhere;
 }
-.faq-admin-scroll th { background: var(--surface-soft); }
+.faq-admin-scroll th { background: var(--surface-soft); color: var(--navy); }
 .faq-admin-card .faq-admin-scroll { max-height: 360px; margin: 12px 0; overflow: auto; }
 .documents-fieldset { min-width: 0; padding: 10px 0; margin: 0; border: 0; }
 .documents-body { display: grid; gap: 4px; margin-bottom: 12px; }

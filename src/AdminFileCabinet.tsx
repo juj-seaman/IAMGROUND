@@ -60,9 +60,14 @@ export default function AdminFileCabinet() {
 
   return (
     <main className="admin-page">
-      <header className="admin-header">
-        <a className="admin-brand" href="/" aria-label="아이엠그라운드 문의 홈으로 이동"><span aria-hidden="true">K</span><strong>아이엠그라운드 <small>관리자</small></strong></a>
-        {isAuthenticated && <div className="admin-account"><span>{user?.email}</span><button type="button" onClick={() => signOut()}>로그아웃</button></div>}
+      <header className="site-header">
+        <div className="header-inner">
+          <a className="brand" href="/" aria-label="아이엠그라운드 문의 홈으로 이동">
+            <span className="brand-mark" aria-hidden="true">K</span>
+            <span><strong>아이엠그라운드</strong><small>관리자</small></span>
+          </a>
+          {isAuthenticated && <div className="admin-account"><span>{user?.email}</span><button type="button" onClick={() => signOut()}>로그아웃</button></div>}
+        </div>
       </header>
 
       <section className="admin-content" aria-labelledby="admin-title">

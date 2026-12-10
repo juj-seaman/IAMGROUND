@@ -3,7 +3,7 @@
   --page: #ffffff;
   --surface: #ffffff;
   --surface-soft: #f5f7fb;
-  --navy: #10284f;
+  --navy: #0b1730;
   --navy-2: #1c3a68;
   --on-navy: #ffffff;
   --ink: #172b4d;
@@ -13,36 +13,6 @@
   font: 16px/1.65 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   color: var(--ink);
   background: var(--page);
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #0b1730;
-  --surface: #101f3c;
-  --surface-soft: #172949;
-  --navy: #f5f7fc;
-  --navy-2: #dce5f3;
-  --on-navy: #10284f;
-  --ink: #f4f7fc;
-  --muted: #c3cee0;
-  --line: #304363;
-  --shadow: rgba(0, 0, 0, .22);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #0b1730;
-    --surface: #101f3c;
-    --surface-soft: #172949;
-    --navy: #f5f7fc;
-    --navy-2: #dce5f3;
-    --on-navy: #10284f;
-    --ink: #f4f7fc;
-    --muted: #c3cee0;
-    --line: #304363;
-    --shadow: rgba(0, 0, 0, .22);
-  }
 }
 
 * { box-sizing: border-box; }
