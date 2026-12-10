@@ -28,6 +28,7 @@ export default function App() {
             <a href="#service">서비스 안내</a>
             <a href="#topics">문의 분야</a>
           </nav>
+          <a className="header-cta" href="/admin">관리자 로그인</a>
         </div>
       </header>
 

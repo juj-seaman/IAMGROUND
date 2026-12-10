@@ -65,7 +65,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--navy-2); outlin
 .header-inner nav a { color: var(--muted); font-size: 13px; font-weight: 700; text-decoration: none; }
 .header-inner nav a:hover, .footer-links a:hover { color: var(--navy-2); text-decoration: underline; }
 .header-cta, .hero-cta, .text-cta { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--navy); color: var(--on-navy); font-weight: 800; cursor: pointer; }
-.header-cta { min-height: 40px; font-size: 13px; }
+.header-cta { display: inline-flex; align-items: center; min-height: 40px; font-size: 13px; text-decoration: none; white-space: nowrap; }
 .header-cta:hover, .hero-cta:hover { background: var(--navy-2); }
 
 .home-chat { width: min(1160px, calc(100% - 48px)); margin: 38px auto 0; }
