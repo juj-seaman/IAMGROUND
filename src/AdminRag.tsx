@@ -40,7 +40,7 @@ export default function AdminRag() {
       <div className="faq-admin-fields">
         <label>입력 질문<input value={question} onChange={event => setQuestion(event.target.value)} maxLength={300} required /></label>
         <label>검색 권한 범위<select value={scope} onChange={event => setScope(event.target.value)}>
-          <option value="public">일반 사용자 공개 범위</option><option value="admin">관리자 · 내부 문서 포함</option>
+          <option value="public">일반 사용자 공개 범위</option><option value="admin">관리자 · 내부 자료 포함</option>
         </select></label>
       </div>
       <button className="admin-primary" type="submit" disabled={query.isPending}>{query.isPending ? '검색 중…' : '검색 테스트'}</button>
@@ -57,8 +57,8 @@ export default function AdminRag() {
       </dl>
       {result.data.vectorReason && <p role="status">{result.data.vectorReason}</p>}
       {result.data.reason && <p role="status">{result.data.reason}</p>}
-      {(['faq', 'document'] as const).map(kind => <section key={kind}>
-        <h4>{kind === 'faq' ? '검색된 FAQ' : '검색된 참고문서'}</h4>
+      {(result.scope === 'admin' ? ['faq', 'document', 'contact'] : ['faq', 'document']).map(kind => <section key={kind}>
+        <h4>{{ faq: '검색된 FAQ', document: '검색된 참고문서', contact: '검색된 담당업무·연락처' }[kind]}</h4>
         {!result.data.hits.some(hit => hit.kind === kind) && <p>검색 결과 없음</p>}
         {result.data.hits.filter(hit => hit.kind === kind).map(hit => <article key={`${hit.key}:${hit.ordinal}`} className="document-version">
           <strong>{hit.title}</strong>

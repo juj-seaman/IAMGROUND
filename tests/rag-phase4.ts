@@ -5,6 +5,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { eq } from 'drizzle-orm';
 import { documentActivate, documentArchive, documentDetail, documentEdit, documentSave } from '../gencow/documentsAdmin';
+import { emptyContact } from '../gencow/contactFields';
+import { contactArchive, contactSave } from '../gencow/contactsAdmin';
 import { faqSave } from '../gencow/faqAdmin';
 import { indexSource, ragSearch, ragStatus, retrieve } from '../gencow/ragAdmin';
 import { chunkDocument, cosine } from '../gencow/ragRanking';
@@ -44,6 +46,27 @@ try {
   assert.ok(chunkDocument('문'.repeat(2400)).every(l => l.text.length <= 1000));
   assert.equal(cosine([1, 0], [0, 1]), 0);
   assert.equal(cosine([0], [1]), null);
+
+  const directory = { ...emptyContact, department: '합성 정보지원 부서', task: '가상장비 교체지원',
+    assignee: '비공개 가상 담당자', phone: '000-000-0911' };
+  const added = await contactSave.handler(admin, { changes: [{ values: directory }] });
+  assert.equal(added.ok, true);
+  const contactId = added.ids[0];
+  const searchDirectory = (scope: string) => ragSearch.handler(admin, { question: directory.task, scope });
+  const hit = (await searchDirectory('admin')).hits.find(item => item.id === contactId);
+  assert.equal(hit?.kind, 'contact');
+  assert.equal(hit.origin, directory.department);
+  assert.ok(hit.chunk.includes(directory.phone));
+  assert.ok(!hit.chunk.includes(directory.assignee));
+  assert.equal(hit.vector, undefined);
+  assert.ok(!(await searchDirectory('public')).hits.some(item => item.id === contactId));
+  assert.ok(!(await ragStatus.handler(admin, { page: 0 })).items.some(item => item.id === contactId));
+  assert.equal((await contactSave.handler(admin, { changes: [{ id: contactId, revision: 1,
+    values: { ...directory, phone: '000-000-0912' },
+  }] })).ok, true);
+  assert.ok((await searchDirectory('admin')).hits.find(item => item.id === contactId)?.chunk.includes('000-000-0912'));
+  assert.equal((await contactArchive.handler(admin, { id: contactId, revision: 2 })).ok, true);
+  assert.ok(!(await searchDirectory('admin')).hits.some(item => item.id === contactId));
 
   const saved = await documentSave.handler(admin, fixture);
   const id = saved.id!;

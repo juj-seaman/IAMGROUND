@@ -1,11 +1,11 @@
 import { v, type GencowCtx } from '@gencow/core';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import type { GencowSchema } from './generated/db-schema.gen';
 import { documentEvidenceEligibility } from './documentsAdmin';
 import { configuredEmbedding, type EmbeddingProvider } from './ragEmbedding';
 import { chunkDocument, cosine, lexicalMatch, type Chunk } from './ragRanking';
-import { documentVersions, documents, faqDocuments, faqs, ragIndex } from './schema';
+import { contacts, documentVersions, documents, faqDocuments, faqs, ragIndex } from './schema';
 import { assertAdmin } from './storageAdmin';
 import { procedure } from './runtime';
 
@@ -13,7 +13,7 @@ type Context = GencowCtx<GencowSchema>;
 type Scope = 'public' | 'admin';
 type Reference = { title: string; section: string; page: string };
 type Source = {
-  key: string; id: string; kind: 'faq' | 'document'; title: string; origin: string;
+  key: string; id: string; kind: 'faq' | 'document' | 'contact'; title: string; origin: string;
   number: string; version: string; effectiveDate: string; visibility: string;
   body: string; aliases: string[]; references: Reference[];
 };
@@ -28,7 +28,7 @@ function displaySource({ key, id, kind, title, origin, number, version, effectiv
   return { key, id, kind, title, origin, number, version, effectiveDate, visibility };
 }
 
-async function sources(context: Context, scope: Scope, key?: string) {
+async function sources(context: Context, scope: Scope, key?: string, includeContacts = false) {
   const selectedFaq = key?.startsWith('faq:') ? key.slice(4) : undefined;
   const selectedVersion = key?.startsWith('document:') ? key.slice(9) : undefined;
   const faq = key && !selectedFaq ? [] : await context.db.select({
@@ -54,7 +54,16 @@ async function sources(context: Context, scope: Scope, key?: string) {
     list.push(ref);
     references.set(faqId, list);
   }
+  const directory = includeContacts && scope === 'admin' ? await context.db.select({
+    id: contacts.id, title: contacts.task, department: contacts.department, phone: contacts.phone,
+    category: contacts.category, system: contacts.system, visibility: contacts.visibility,
+  }).from(contacts).where(and(isNull(contacts.archivedAt), eq(contacts.state, '사용'))).orderBy(asc(contacts.id)) : [];
   return [
+    ...directory.map(({ id, title, department, phone, category, system, visibility }) => ({
+      id, title, key: `contact:${id}`, kind: 'contact' as const, origin: department,
+      body: [`담당 부서: ${department}`, phone && `업무용 전화회선: ${phone}`].filter(Boolean).join('\n'),
+      aliases: [category, system], number: '', version: '', effectiveDate: '', visibility, references: [],
+    })),
     ...faq.map(item => ({ ...item, key: `faq:${item.id}`, kind: 'faq' as const,
       number: '', version: '', effectiveDate: '', visibility: 'public', references: references.get(item.id) ?? [] })),
     ...versions.map(item => ({ ...item, key: `document:${item.id}`, kind: 'document' as const, aliases: [], references: [] })),
@@ -79,18 +88,19 @@ export async function retrieve(context: Context, question: string, scope: Scope,
     elapsedMs: Math.round((performance.now() - started) * 100) / 100,
   });
   if (!query || query.length > 300 || !/[\p{L}\p{N}]/u.test(query)) return result([], '1~300자의 검색어를 입력해 주세요.', '', 'keyword');
-  const eligible = await sources(context, scope);
+  const eligible = await sources(context, scope, undefined, true);
+  const indexable = eligible.filter(source => source.kind !== 'contact');
   const cache = new Map<string, typeof ragIndex.$inferSelect>();
-  if (provider && eligible.length) {
+  if (provider && indexable.length) {
     const indexed = await context.db.select().from(ragIndex)
       .where(and(eq(ragIndex.model, provider.model), eq(ragIndex.state, 'ready'),
-        inArray(ragIndex.sourceKey, eligible.map(source => source.key))));
+        inArray(ragIndex.sourceKey, indexable.map(source => source.key))));
     for (const entry of indexed) cache.set(entry.sourceKey, entry);
   }
   let queryVector: number[] | undefined;
   let vectorReason = provider ? '' : '로컬 임베딩 모델을 설정하지 않았습니다.';
   if (provider) {
-    if (!eligible.some(source => cache.get(source.key)?.fingerprint === fingerprint(source))) {
+    if (!indexable.some(source => cache.get(source.key)?.fingerprint === fingerprint(source))) {
       vectorReason = '현재 모델의 유효한 벡터 색인이 없습니다.';
     } else {
       try { [queryVector] = await provider.embed([query]); }
@@ -113,7 +123,7 @@ export async function retrieve(context: Context, question: string, scope: Scope,
   const hasVectors = candidates.some(candidate => candidate.vector !== null);
   if (queryVector && !hasVectors) vectorReason = '비교 가능한 벡터가 없습니다. 키워드 결과만 표시합니다.';
   const hits = rerank(candidates);
-  return result(hits, hits.length ? '' : eligible.length ? '검색어와 관련된 근거를 찾지 못했습니다.' : '이 범위에 검색 가능한 FAQ나 현행 문서가 없습니다.',
+  return result(hits, hits.length ? '' : eligible.length ? '검색어와 관련된 근거를 찾지 못했습니다.' : '이 범위에 검색 가능한 자료가 없습니다.',
     vectorReason, hasVectors ? 'hybrid' : 'keyword');
 }
 
